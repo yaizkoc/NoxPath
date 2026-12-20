@@ -1,5 +1,5 @@
-//! FastExplorer kurulum/kaldırma programı (yalnızca kullanıcı kapsamı, yönetici izni gerekmez).
-//! Kurulum: %LOCALAPPDATA%\Programs\FastExplorer, Başlat menüsü kısayolu, Ayarlar > Uygulamalar kaydı.
+//! NoxPath kurulum/kaldırma programı (yalnızca kullanıcı kapsamı, yönetici izni gerekmez).
+//! Kurulum: %LOCALAPPDATA%\Programs\NoxPath, Başlat menüsü kısayolu, Ayarlar > Uygulamalar kaydı.
 //! Kaldırma: önce uygulamanın `--restore-integration` komutuyla (yalnızca bu exe'ye ait) entegrasyonu geri alır.
 //! Windows Gezgini, Defender ve dosya ilişkilerine dokunmaz.
 #![windows_subsystem = "windows"]
@@ -10,11 +10,12 @@ use windows_sys::Win32::System::Registry::*;
 use windows_sys::Win32::UI::WindowsAndMessaging::MessageBoxW;
 
 const VERSION: &str = "1.0.0";
-const APP_EXE: &str = "FastExplorer.exe";
+const APP_EXE: &str = "NoxPath.exe";
 const UNINSTALL_EXE: &str = "Uninstall.exe";
-const UNINST_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\FastExplorer";
+const LEGACY_UNINST_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\FastExplorer";
+const UNINST_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\NoxPath";
 /// Yük: derleme zamanında gömülen, doğrulanmış release exe.
-static PAYLOAD: &[u8] = include_bytes!("../../dist/FastExplorer-Portable.exe");
+static PAYLOAD: &[u8] = include_bytes!("../../dist/NoxPath-Portable.exe");
 
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(Some(0)).collect()
@@ -24,19 +25,32 @@ fn ask(silent: bool, text: &str, flags: u32) -> bool {
     if silent {
         return true;
     }
-    unsafe { MessageBoxW(std::ptr::null_mut(), wide(text).as_ptr(), wide("FastExplorer Kurulumu").as_ptr(), flags) == 6 }
+    unsafe { MessageBoxW(std::ptr::null_mut(), wide(text).as_ptr(), wide("NoxPath Kurulumu").as_ptr(), flags) == 6 }
 }
 fn info(silent: bool, text: &str, icon: u32) {
     if !silent {
-        unsafe { MessageBoxW(std::ptr::null_mut(), wide(text).as_ptr(), wide("FastExplorer Kurulumu").as_ptr(), icon) };
+        unsafe { MessageBoxW(std::ptr::null_mut(), wide(text).as_ptr(), wide("NoxPath Kurulumu").as_ptr(), icon) };
+    }
+}
+
+/// Eski FastExplorer kurulumu var mı? Yalnızca okunur; eski kuruluma dokunulmaz.
+fn legacy_installed() -> bool {
+    let k = wide(LEGACY_UNINST_KEY);
+    unsafe {
+        let mut h: HKEY = std::ptr::null_mut();
+        let r = RegOpenKeyExW(HKEY_CURRENT_USER, k.as_ptr(), 0, KEY_READ, &mut h);
+        if r == 0 {
+            RegCloseKey(h);
+        }
+        r == 0
     }
 }
 
 fn install_dir() -> PathBuf {
-    PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("Programs").join("FastExplorer")
+    PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("Programs").join("NoxPath")
 }
 fn start_menu_link() -> PathBuf {
-    PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("Microsoft\\Windows\\Start Menu\\Programs\\FastExplorer.lnk")
+    PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("Microsoft\\Windows\\Start Menu\\Programs\\NoxPath.lnk")
 }
 
 fn set_reg(name: &str, val: &str) {
@@ -79,7 +93,7 @@ fn make_shortcut(link: &Path, target: &Path) -> bool {
         };
         let mut ok = call_w(20, &wide(&target.to_string_lossy())) == 0; // SetPath
         ok &= call_w(9, &wide(&target.parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default())) == 0; // SetWorkingDirectory
-        ok &= call_w(7, &wide("FastExplorer dosya yöneticisi")) == 0; // SetDescription
+        ok &= call_w(7, &wide("NoxPath dosya yöneticisi")) == 0; // SetDescription
         let seticon: unsafe extern "system" fn(*mut std::ffi::c_void, *const u16, i32) -> Hr = std::mem::transmute(*vt.add(17));
         seticon(sl, wide(&target.to_string_lossy()).as_ptr(), 0);
         let mut pf: *mut std::ffi::c_void = std::ptr::null_mut();
@@ -104,11 +118,11 @@ fn install(silent: bool) -> Result<(), String> {
     std::fs::create_dir_all(&dir).map_err(|e| format!("Klasör oluşturulamadı: {e}"))?;
     let app = dir.join(APP_EXE);
     // Çalışan bir kopya dosyayı kilitler: yazma hatası kullanıcıya anlatılır, yarım dosya bırakılmaz.
-    let tmp = dir.join("FastExplorer.exe.yeni");
+    let tmp = dir.join("NoxPath.exe.yeni");
     std::fs::write(&tmp, PAYLOAD).map_err(|e| format!("Dosya yazılamadı: {e}"))?;
     if let Err(e) = std::fs::rename(&tmp, &app) {
         let _ = std::fs::remove_file(&tmp);
-        return Err(format!("FastExplorer çalışıyor olabilir; kapatıp yeniden deneyin. ({e})"));
+        return Err(format!("NoxPath çalışıyor olabilir; kapatıp yeniden deneyin. ({e})"));
     }
     let me = std::env::current_exe().map_err(|e| e.to_string())?;
     std::fs::copy(&me, dir.join(UNINSTALL_EXE)).map_err(|e| format!("Kaldırıcı yazılamadı: {e}"))?;
@@ -120,9 +134,9 @@ fn install(silent: bool) -> Result<(), String> {
         info(silent, "Başlat menüsü kısayolu oluşturulamadı; uygulama yine de kuruldu.", 0x30);
     }
     let d = dir.to_string_lossy().into_owned();
-    set_reg("DisplayName", "FastExplorer");
+    set_reg("DisplayName", "NoxPath");
     set_reg("DisplayVersion", VERSION);
-    set_reg("Publisher", "FastExplorer");
+    set_reg("Publisher", "NoxPath");
     set_reg("InstallLocation", &d);
     set_reg("DisplayIcon", &app.to_string_lossy());
     set_reg("UninstallString", &format!("\"{}\" --uninstall", dir.join(UNINSTALL_EXE).display()));
@@ -142,7 +156,7 @@ fn uninstall(silent: bool) -> Result<(), String> {
     }
     // 2) Uygulama çalışıyorsa silinemez; kullanıcıya bildir.
     if app.is_file() && std::fs::remove_file(&app).is_err() {
-        return Err("FastExplorer çalışıyor. Önce kapatın, sonra kaldırmayı yeniden deneyin.".into());
+        return Err("NoxPath çalışıyor. Önce kapatın, sonra kaldırmayı yeniden deneyin.".into());
     }
     let _ = std::fs::remove_file(start_menu_link());
     let k = wide(UNINST_KEY);
@@ -161,11 +175,11 @@ fn main() {
         || std::env::current_exe().ok().and_then(|p| p.file_name().map(|n| n.eq_ignore_ascii_case(UNINSTALL_EXE))).unwrap_or(false);
     let dir = install_dir();
     if uninst {
-        if !ask(silent, "FastExplorer bilgisayarınızdan kaldırılsın mı?\n\nÖnceki varsayılan klasör yöneticisi ayarları (varsa) geri yüklenir. Kişisel ayarlarınız (%APPDATA%\\FastExplorer) silinmez.", 0x24) {
+        if !ask(silent, "NoxPath bilgisayarınızdan kaldırılsın mı?\n\nÖnceki varsayılan klasör yöneticisi ayarları (varsa) geri yüklenir. Kişisel ayarlarınız (%APPDATA%\\NoxPath) silinmez.", 0x24) {
             return;
         }
         match uninstall(silent) {
-            Ok(()) => info(silent, "FastExplorer kaldırıldı.", 0x40),
+            Ok(()) => info(silent, "NoxPath kaldırıldı.", 0x40),
             Err(e) => {
                 info(silent, &e, 0x10);
                 std::process::exit(1)
@@ -174,15 +188,19 @@ fn main() {
         return;
     }
     let text = format!(
-        "FastExplorer {VERSION} kurulacak.\n\nKurulum klasörü:\n{}\n\n• Yönetici izni gerekmez (yalnızca bu kullanıcı için).\n• Başlat menüsüne kısayol eklenir; Ayarlar > Uygulamalar'dan kaldırılabilir.\n• Windows Gezgini, Defender ve dosya ilişkilerine dokunulmaz. Varsayılan klasör yöneticisi özelliği yalnızca uygulamadaki Ayarlar'dan, onayınızla açılır.\n\nDevam edilsin mi?",
+        "NoxPath {VERSION} kurulacak.\n\nKurulum klasörü:\n{}\n\n• Yönetici izni gerekmez (yalnızca bu kullanıcı için).\n• Başlat menüsüne kısayol eklenir; Ayarlar > Uygulamalar'dan kaldırılabilir.\n• Windows Gezgini, Defender ve dosya ilişkilerine dokunulmaz. Varsayılan klasör yöneticisi özelliği yalnızca uygulamadaki Ayarlar'dan, onayınızla açılır.\n\nDevam edilsin mi?",
         dir.display()
-    );
+    ) + if legacy_installed() {
+        "\n\nEski FastExplorer kurulumu bulundu; ona dokunulmayacak. Ayarlarınız ve (varsa) varsayılan klasör yöneticisi kaydınız NoxPath ilk açılışta, onayınızla taşınır. Eski uygulamayı sonra Ayarlar > Uygulamalar'dan kaldırabilirsiniz."
+    } else {
+        ""
+    };
     if !ask(silent, &text, 0x24) {
         return;
     }
     match install(silent) {
         Ok(()) => {
-            if ask(silent, "Kurulum tamamlandı.\n\nFastExplorer şimdi başlatılsın mı?", 0x24) && !silent {
+            if ask(silent, "Kurulum tamamlandı.\n\nNoxPath şimdi başlatılsın mı?", 0x24) && !silent {
                 let _ = std::process::Command::new(dir.join(APP_EXE)).spawn();
             }
         }

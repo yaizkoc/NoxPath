@@ -529,6 +529,8 @@ pub struct App {
     /// Varsayılan klasör yöneticisi durumu (ayarlar açıkken önbellek) ve onay penceresi.
     pub integ: Option<crate::integration::Status>,
     pub confirm_integ: bool,
+    /// Eski FastExplorer entegrasyonu bulundu; kullanıcıya taşıma sorulur.
+    pub legacy_integ: bool,
     theme_applied: bool,
     pub frame_ms: f64,
     glass_applied: bool,
@@ -708,6 +710,7 @@ impl App {
             settings_open: false,
             integ: None,
             confirm_integ: false,
+            legacy_integ: crate::integration::legacy_present(&crate::integration::Root::legacy()),
             theme_applied: false,
             frame_ms: 0.0,
             glass_applied: false,
@@ -1040,15 +1043,56 @@ impl App {
                 }
             }
         }
-        if self.confirm_integ {
+        if self.legacy_integ {
+            let mut choice = None;
+            egui::Window::new("Eski FastExplorer ayarları bulundu").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+                ui.set_max_width(440.0);
+                ui.label("Daha önce FastExplorer adıyla \"varsayılan klasör yöneticisi\" etkinleştirilmiş. Uygulamanın adı NoxPath oldu.");
+                ui.add_space(4.0);
+                for t in [
+                    "Taşı: eski kayıt geri alınır, NoxPath ile yeniden etkinleştirilir.",
+                    "Eski kaydı geri al: yalnızca eski kayıt kaldırılır; NoxPath'te etkinleştirilmez.",
+                    "Sonra: hiçbir şey değişmez (eski uygulama silindiyse klasör açma çağrıları çalışmayabilir).",
+                ] {
+                    ui.label(egui::RichText::new(format!("• {t}")).color(crate::theme::TXT_DIM()));
+                }
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    for (label, c) in [("Taşı", 1u8), ("Eski kaydı geri al", 2), ("Sonra", 3)] {
+                        let r = ui.button(label);
+                        crate::testkit::hot(format!("dlg:{label}"), r.rect, true);
+                        if r.clicked() {
+                            choice = Some(c);
+                        }
+                    }
+                });
+            });
+            if let Some(c) = choice {
+                self.legacy_integ = false;
+                let (legacy, live) = (crate::integration::Root::legacy(), crate::integration::Root::live());
+                let exe = std::env::current_exe().unwrap_or_default();
+                match c {
+                    1 => match crate::integration::migrate_legacy(&legacy, &live, &exe) {
+                        Ok(()) => self.say("Entegrasyon NoxPath'e taşındı", false),
+                        Err(e) => self.say(format!("Taşınamadı: {e}"), true),
+                    },
+                    2 => match crate::integration::disable(&legacy) {
+                        Ok(()) => self.say("Eski FastExplorer kaydı geri alındı", false),
+                        Err(e) => self.say(format!("Geri alınamadı: {e}"), true),
+                    },
+                    _ => {}
+                }
+                self.integ = None;
+            }
+        } else if self.confirm_integ {
             let mut choice = None;
             egui::Window::new("Varsayılan klasör yöneticisi").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
                 ui.set_max_width(420.0);
-                ui.label("Klasörler ve diskler kabuk üzerinden açıldığında FastExplorer kullanılacak.");
+                ui.label("Klasörler ve diskler kabuk üzerinden açıldığında NoxPath kullanılacak.");
                 ui.add_space(4.0);
                 for t in [
                     "Yalnızca bu kullanıcı için yazılır; yönetici izni gerekmez.",
-                    "Masaüstündeki/Başlat'taki \"Bu Bilgisayar\" için sağ tık menüsüne \"FastExplorer ile aç\" eklenir; çift tıklama Explorer'da kalır.",
+                    "Masaüstündeki/Başlat'taki \"Bu Bilgisayar\" için sağ tık menüsüne \"NoxPath ile aç\" eklenir; çift tıklama Explorer'da kalır.",
                     "Dosya türü ilişkileri, Explorer ve Defender değişmez.",
                     "Win+E ve Explorer'ın kendi pencereleri Explorer'da kalır.",
                     "Ayarlardan kapatınca önceki durum tamamen geri yüklenir.",
@@ -1545,7 +1589,7 @@ impl App {
         m.insert("integ".into(), format!("{:?}", crate::integration::status(&crate::integration::Root::live(), &std::env::current_exe().unwrap_or_default())));
         m.insert("toast".into(), self.toast.as_ref().map(|t| t.0.clone()).unwrap_or_default());
         m.insert("job".into(), self.job.as_ref().map(|j| j.label.clone()).unwrap_or_else(|| "none".into()));
-        m.insert("dialog".into(), if self.pending.is_some() { "conflict".into() } else if self.confirm_del.is_some() { "delete".into() } else if self.confirm_integ { "integration".into() } else { "none".into() });
+        m.insert("dialog".into(), if self.pending.is_some() { "conflict".into() } else if self.confirm_del.is_some() { "delete".into() } else if self.confirm_integ { "integration".into() } else if self.legacy_integ { "migrate".into() } else { "none".into() });
         m.insert("sort".into(), format!("{:?}:{}", t.sort.0, if t.sort.1 { "asc" } else { "desc" }).to_lowercase());
         m.insert("rename".into(), t.rename.as_ref().map(|r| r.orig.clone()).unwrap_or_default());
         m.insert("editing".into(), t.editing.to_string());

@@ -17,6 +17,10 @@ First public release.
 - Application icon (F-monogram folder, 16-256 px) embedded in the executable.
 - Per-user Turkish installer with Start menu shortcut and uninstall entry; single-file portable executable. The C runtime is linked statically.
 
+### Changed
+- The project was renamed from FastExplorer to NoxPath before its first public release: executable `noxpath.exe`, `NoxPath-Setup.exe`, `NoxPath-Portable.exe`, settings folder `%APPDATA%\NoxPath`, registry verb `NoxPath`. The application icon now uses an N monogram.
+- Migration from FastExplorer: settings and favorites are copied once; an existing old default-folder-manager registration can be moved or rolled back after confirmation.
+
 ### Security
 - Source-audit tests forbid permanent-delete APIs and test code in release builds; `cargo audit` and `cargo deny` are clean.
 

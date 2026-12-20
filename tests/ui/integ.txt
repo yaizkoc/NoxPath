@@ -1,4 +1,4 @@
-# Varsayılan klasör yöneticisi entegrasyonu (testkit derlemesi geçici HKCU\Software\FastExplorerTest köküne yazar)
+# Varsayılan klasör yöneticisi entegrasyonu (testkit derlemesi geçici HKCU\Software\NoxPathTest köküne yazar)
 wait_idle
 expect integ Off
 click @Ayarlar

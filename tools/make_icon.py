@@ -1,5 +1,5 @@
-"""FastExplorer uygulama ikonu: mat siyah kare, gümüş klasör, içinde F monogramı.
-Çalıştırma: python tools/make_icon.py  ->  assets/fastexplorer.ico + assets/icon256.png"""
+"""NoxPath uygulama ikonu: mat siyah kare, gümüş klasör, içinde N monogramı.
+Çalıştırma: python tools/make_icon.py  ->  assets/noxpath.ico + assets/icon256.png"""
 from PIL import Image, ImageDraw, ImageFilter
 
 S = 1024  # süper örnekleme
@@ -44,12 +44,12 @@ def build():
     sh.paste((0, 0, 0, 150), (0, 22), fm)
     img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(18)))
     img.alpha_composite(masked(silver, fm))
-    # F monogramı: klasörden oyulmuş mat siyah
+    # N monogramı: klasörden oyulmuş mat siyah (iki gövde + köşegen)
     f = ImageDraw.Draw(img)
     ink = (22, 22, 25, 255)
-    f.rounded_rectangle((386, 470, 466, 746), radius=22, fill=ink)  # gövde
-    f.rounded_rectangle((386, 470, 666, 546), radius=22, fill=ink)  # üst kol
-    f.rounded_rectangle((386, 580, 612, 650), radius=22, fill=ink)  # orta kol
+    f.polygon([(372, 470), (450, 470), (680, 746), (602, 746)], fill=ink)  # köşegen
+    f.rounded_rectangle((372, 470, 450, 746), radius=22, fill=ink)  # sol gövde
+    f.rounded_rectangle((602, 470, 680, 746), radius=22, fill=ink)  # sağ gövde
     return img
 
 
@@ -57,5 +57,5 @@ if __name__ == "__main__":
     big = build()
     sizes = [16, 32, 48, 64, 128, 256]
     big.resize((256, 256), Image.LANCZOS).save("assets/icon256.png")
-    big.save("assets/fastexplorer.ico", format="ICO", sizes=[(s, s) for s in sizes])
+    big.save("assets/noxpath.ico", format="ICO", sizes=[(s, s) for s in sizes])
     print("ok", sizes)

@@ -1,0 +1,9 @@
+# Eski FastExplorer entegrasyonu bulunduğunda taşıma penceresi (integ_migrate.ps1 test kaydını önceden yazar)
+wait_idle
+expect dialog migrate
+expect integ Off
+click @dlg:Taşı
+wait 8
+expect dialog none
+expect integ On
+end

@@ -2,10 +2,10 @@
 $run = "$PSScriptRoot\run.ps1"; $root = Join-Path $env:TEMP "fe_uitest"; $w = "$root\work"; $fail = 0
 Add-Type -AssemblyName System.Windows.Forms
 function Check($ok, $msg) { if ($ok) { "PASS $msg" } else { "FAIL $msg"; $script:fail++ } }
-# Windows -> FastExplorer
+# Windows -> NoxPath
 & $run -Script "$PSScriptRoot\clipin_copy.txt" -PreClip copy | Where-Object { $_ -match 'FAIL|SUMMARY' }
 & $run -Script "$PSScriptRoot\clipin_cut.txt" -PreClip cut | Where-Object { $_ -match 'FAIL|SUMMARY' }
-# FastExplorer -> Windows
+# NoxPath -> Windows
 foreach ($c in @(@{s="clipout_copy.txt"; eff=1; names=@("a.txt","b.txt")}, @{s="clipout_cut.txt"; eff=2; names=@("c.log")})) {
   & $run -Script "$PSScriptRoot\$($c.s)" | Where-Object { $_ -match 'FAIL|SUMMARY' }
   $list = [System.Windows.Forms.Clipboard]::GetFileDropList() | ForEach-Object { Split-Path $_ -Leaf } | Sort-Object

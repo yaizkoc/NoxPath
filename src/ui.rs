@@ -170,7 +170,7 @@ impl App {
                     ui.painter().rect_filled(r, 6.0, ACCENT());
                     ui.painter().text(r.center(), Align2::CENTER_CENTER, ic::FOLDER, icon_font(12.0), BG());
                     ui.add_space(6.0);
-                    ui.label(egui::RichText::new("FastExplorer").size(14.0).strong().color(TXT()));
+                    ui.label(egui::RichText::new("NoxPath").size(14.0).strong().color(TXT()));
                     ui.add_space(6.0);
                 }
                 sep(ui);
@@ -1477,7 +1477,7 @@ impl App {
                 });
                 settings_card(ui, "WINDOWS", |ui| {
                     let sub = match ist {
-                        crate::integration::Status::Off => "Klasör ve diskleri FastExplorer ile açar; kapatınca tamamen geri alınır",
+                        crate::integration::Status::Off => "Klasör ve diskleri NoxPath ile açar; kapatınca tamamen geri alınır",
                         crate::integration::Status::On => "Etkin; kapatınca önceki durum geri yüklenir",
                         crate::integration::Status::Stale => "Uygulama yolu değişmiş; kapatıp yeniden etkinleştirin",
                         crate::integration::Status::Partial => "Eksik kayıt; kapatıp yeniden etkinleştirin",
@@ -1490,7 +1490,7 @@ impl App {
                     toggle_row(ui, "RAM ve performans bilgisini göster", "Durum çubuğunda bellek ve kare süresi", &mut s.show_stats, true);
                 });
                 ui.add_space(8.0);
-                ui.label(egui::RichText::new("Ayarlar yalnızca kullanıcı klasörüne (%APPDATA%\\FastExplorer) kaydedilir.").color(TXT_DIM()).size(12.0));
+                ui.label(egui::RichText::new("Ayarlar yalnızca kullanıcı klasörüne (%APPDATA%\\NoxPath) kaydedilir.").color(TXT_DIM()).size(12.0));
               });
             });
         if hidden != self.show_hidden {

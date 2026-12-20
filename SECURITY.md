@@ -18,7 +18,7 @@
 - Files are never overwritten without confirmation; copies are verified and rolled back precisely on failure or cancel.
 - The normal release has no test/event-injection code (`testkit` feature is off) and no `FE_*` test environment variables; a source-audit test enforces it.
 - The optional default-folder-manager integration writes only under `HKEY_CURRENT_USER` (`Directory`, `Drive` and *This PC* verbs), needs explicit confirmation, backs up the previous value and can be fully undone. It never changes file associations, `explorer.exe`, Windows Defender or `HKLM`. The uninstaller restores it only if it points to the installed executable.
-- No network access, no telemetry. Settings and favorites are stored in `%APPDATA%\FastExplorer`.
+- No network access, no telemetry. Settings and favorites are stored in `%APPDATA%\NoxPath`.
 - Dependencies are checked with `cargo audit` and `cargo deny` (advisories, bans, licenses, sources).
 
 ## Known security-relevant limitations / Bilinen sınırlamalar

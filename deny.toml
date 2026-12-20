@@ -134,7 +134,7 @@ exceptions = [
 #]
 
 [licenses.private]
-# Yayınlanmayan çalışma alanı crate'i (fastexplorer) lisans denetiminden muaf.
+# Yayınlanmayan çalışma alanı crate'i (noxpath) lisans denetiminden muaf.
 ignore = true
 # One or more private registries that you might publish crates to, if a crate
 # is only published to private registries, and ignore is true, the crate will

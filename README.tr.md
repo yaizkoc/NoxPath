@@ -1,4 +1,4 @@
-# FastExplorer
+# NoxPath
 
 Türkçe · [English](README.md)
 
@@ -23,24 +23,28 @@ Windows için Rust ile yazılmış, GPU hızlandırmalı, özgün ve hızlı bir
 Sürüm sayfasından indirin ve `SHA256SUMS.txt` içindeki SHA-256 değerlerini doğrulayın:
 
 ```powershell
-Get-FileHash .\FastExplorer-Setup.exe -Algorithm SHA256
+Get-FileHash .\NoxPath-Setup.exe -Algorithm SHA256
 ```
 
-- **FastExplorer-Setup.exe**: kullanıcı kapsamlı kurulum programı (yönetici izni gerekmez). `%LOCALAPPDATA%\Programs\FastExplorer` klasörüne kurar, Başlat menüsü kısayolu ve *Ayarlar → Uygulamalar* kaydı ekler. Kurulum arayüzü Türkçedir.
-- **FastExplorer-Portable.exe**: aynı uygulama tek dosya olarak; her yerden çalışır. Ayarlar yine `%APPDATA%\FastExplorer` altında saklanır.
+- **NoxPath-Setup.exe**: kullanıcı kapsamlı kurulum programı (yönetici izni gerekmez). `%LOCALAPPDATA%\Programs\NoxPath` klasörüne kurar, Başlat menüsü kısayolu ve *Ayarlar → Uygulamalar* kaydı ekler. Kurulum arayüzü Türkçedir.
+- **NoxPath-Portable.exe**: aynı uygulama tek dosya olarak; her yerden çalışır. Ayarlar yine `%APPDATA%\NoxPath` altında saklanır.
 
 Visual C++ Redistributable gerekmez (C çalışma zamanı statik bağlıdır). OpenGL destekli bir ekran kartı sürücüsü gerekir.
 
 ## Varsayılan klasör yöneticisi entegrasyonu (isteğe bağlı)
 
-Varsayılan olarak kapalıdır. *Ayarlar → WINDOWS → Varsayılan klasör yöneticisi* onay ister, ardından yalnızca geçerli kullanıcı için (`HKEY_CURRENT_USER`) klasörler, sürücüler ve *Bu Bilgisayar* için "FastExplorer ile aç" fiilini ekler ve `Directory` ile `Drive` için varsayılan fiil yapar. Dosya türü ilişkilerine, `explorer.exe`'ye, Windows Defender'a ve `HKLM`'ye dokunulmaz. Anahtarı kapatmak (veya kaldırmak) önceki durumu geri yükler. `Win+E` ve Gezgin'in kendi pencereleri Gezgin'de kalır. Ayrıntı: [docs/WINDOWS_INTEGRATION.md](docs/WINDOWS_INTEGRATION.md).
+Varsayılan olarak kapalıdır. *Ayarlar → WINDOWS → Varsayılan klasör yöneticisi* onay ister, ardından yalnızca geçerli kullanıcı için (`HKEY_CURRENT_USER`) klasörler, sürücüler ve *Bu Bilgisayar* için "NoxPath ile aç" fiilini ekler ve `Directory` ile `Drive` için varsayılan fiil yapar. Dosya türü ilişkilerine, `explorer.exe`'ye, Windows Defender'a ve `HKLM`'ye dokunulmaz. Anahtarı kapatmak (veya kaldırmak) önceki durumu geri yükler. `Win+E` ve Gezgin'in kendi pencereleri Gezgin'de kalır. Ayrıntı: [docs/WINDOWS_INTEGRATION.md](docs/WINDOWS_INTEGRATION.md).
+
+## FastExplorer'dan geçiş
+
+NoxPath, FastExplorer'ın yeni adıdır. İlk açılışta `%APPDATA%\FastExplorer` içindeki `settings.txt` ve `favorites.txt` dosyalarını `%APPDATA%\NoxPath` klasörüne kopyalar (eski klasöre dokunulmaz, hiçbir dosyanın üzerine yazılmaz). Eski "varsayılan klasör yöneticisi" entegrasyonu bulunursa NoxPath size sorar: **Taşı** (eski kayıt geri alınır, ardından NoxPath etkinleştirilir), **Eski kaydı geri al** (yalnızca eski kayıt kaldırılır) veya **Sonra**. Kurulum programı mevcut bir FastExplorer kurulumuna asla dokunmaz; istediğiniz zaman *Ayarlar → Uygulamalar*'dan kaldırabilirsiniz.
 
 ## Kaynaktan derleme
 
 Gereksinimler: Windows x64, Rust (MSVC araç zinciri), Windows SDK (`rc.exe` için).
 
 ```powershell
-cargo build --release          # uygulama: target\release\fastexplorer.exe
+cargo build --release          # uygulama: target\release\noxpath.exe
 powershell -File scripts\build-dist.ps1   # dist\ Setup + Portable + SHA256SUMS.txt
 ```
 

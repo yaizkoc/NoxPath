@@ -2,12 +2,11 @@
 //!
 //! Yalnızca `HKEY_CURRENT_USER` altına yazar (yönetici yetkisi yok). Dosya türü ilişkilerine,
 //! `explorer.exe`'ye, Defender'a ve `HKLM`'ye dokunmaz. Yalnızca `Directory` ve `Drive` sınıflarının
-//! `shell` anahtarında kendi "FastExplorer" fiilini ekler ve o anahtarın varsayılan fiilini ona çevirir.
+//! `shell` anahtarında kendi "NoxPath" fiilini ekler ve o anahtarın varsayılan fiilini ona çevirir.
 //! Önceki varsayılan değer yazmadan önce yedeklenir; `disable` her şeyi eski haline getirir.
 use std::path::Path;
 use windows_sys::Win32::System::Registry::*;
 
-const VERB: &str = "FastExplorer";
 const CLASSES: [&str; 2] = ["Directory", "Drive"];
 /// Yedekte "bu değer yoktu" işareti.
 /// "Bu Bilgisayar" kabuk klasörü. Yalnızca kendi statik fiilimiz eklenir; çift tıklama davranışı değiştirilmez.
@@ -18,15 +17,26 @@ const NONE: &str = "\u{1}none";
 pub struct Root {
     pub classes: String,
     pub backup: String,
+    /// Kabuk fiilinin anahtar adı (ve varsayılan fiil değeri).
+    pub verb: String,
 }
 
 impl Root {
     /// Gerçek kullanıcı sınıfları. `testkit` derlemesi gerçek kayıt defterine ASLA yazmaz.
     pub fn live() -> Root {
         if cfg!(feature = "testkit") {
-            Root { classes: "Software\\FastExplorerTest\\Classes".into(), backup: "Software\\FastExplorerTest\\Integration".into() }
+            Root { classes: "Software\\NoxPathTest\\Classes".into(), backup: "Software\\NoxPathTest\\Integration".into(), verb: "NoxPath".into() }
         } else {
-            Root { classes: "Software\\Classes".into(), backup: "Software\\FastExplorer\\Integration".into() }
+            Root { classes: "Software\\Classes".into(), backup: "Software\\NoxPath\\Integration".into(), verb: "NoxPath".into() }
+        }
+    }
+
+    /// Eski adla (FastExplorer) yapılmış entegrasyon: yalnızca taşıma/geri alma için okunur.
+    pub fn legacy() -> Root {
+        if cfg!(feature = "testkit") {
+            Root { classes: "Software\\NoxPathTest\\LegacyClasses".into(), backup: "Software\\NoxPathTest\\LegacyIntegration".into(), verb: "FastExplorer".into() }
+        } else {
+            Root { classes: "Software\\Classes".into(), backup: "Software\\FastExplorer\\Integration".into(), verb: "FastExplorer".into() }
         }
     }
 }
@@ -107,13 +117,13 @@ fn shell_key(root: &Root, cls: &str) -> String {
     format!("{}\\{cls}\\shell", root.classes)
 }
 fn verb_key(root: &Root, cls: &str) -> String {
-    format!("{}\\{VERB}", shell_key(root, cls))
+    format!("{}\\{}", shell_key(root, cls), root.verb)
 }
 fn command_for(exe: &Path) -> String {
     format!("\"{}\" \"%1\"", exe.display())
 }
 fn pc_verb_key(root: &Root) -> String {
-    format!("{}\\CLSID\\{PC_CLSID}\\shell\\{VERB}", root.classes)
+    format!("{}\\CLSID\\{PC_CLSID}\\shell\\{}", root.classes, root.verb)
 }
 fn pc_command_for(exe: &Path) -> String {
     format!("\"{}\" --computer", exe.display())
@@ -122,7 +132,7 @@ fn pc_command_for(exe: &Path) -> String {
 pub fn status(root: &Root, exe: &Path) -> Status {
     let have_backup = key_exists(&root.backup);
     let verbs: Vec<Option<String>> = CLASSES.iter().map(|c| get_str(&format!("{}\\command", verb_key(root, c)), None)).collect();
-    let defaults_ok = CLASSES.iter().all(|c| get_str(&shell_key(root, c), None).as_deref() == Some(VERB));
+    let defaults_ok = CLASSES.iter().all(|c| get_str(&shell_key(root, c), None).as_deref() == Some(root.verb.as_str()));
     let pc = get_str(&format!("{}\\command", pc_verb_key(root)), None);
     if !have_backup && verbs.iter().all(|v| v.is_none()) && pc.is_none() {
         return Status::Off;
@@ -147,7 +157,7 @@ pub fn enable(root: &Root, exe: &Path) -> Result<(), String> {
     // 1) Yedek (yalnızca ilk kurulumda; yeniden etkinleştirmede özgün yedek korunur).
     if !key_exists(&root.backup) {
         for c in CLASSES {
-            let prev = get_str(&shell_key(root, c), None).filter(|v| v != VERB).unwrap_or_else(|| NONE.into());
+            let prev = get_str(&shell_key(root, c), None).filter(|v| *v != root.verb).unwrap_or_else(|| NONE.into());
             set_str(&root.backup, Some(c), &prev)?;
         }
     }
@@ -155,13 +165,13 @@ pub fn enable(root: &Root, exe: &Path) -> Result<(), String> {
     let res = (|| -> Result<(), String> {
         for c in CLASSES {
             let vk = verb_key(root, c);
-            set_str(&vk, None, "FastExplorer ile aç")?;
+            set_str(&vk, None, &format!("{} ile aç", root.verb))?;
             set_str(&vk, Some("Icon"), &format!("\"{}\",0", exe.display()))?;
             set_str(&format!("{vk}\\command"), None, &command_for(exe))?;
-            set_str(&shell_key(root, c), None, VERB)?;
+            set_str(&shell_key(root, c), None, &root.verb)?;
         }
         let pk = pc_verb_key(root);
-        set_str(&pk, None, "FastExplorer ile aç")?;
+        set_str(&pk, None, &format!("{} ile aç", root.verb))?;
         set_str(&pk, Some("Icon"), &format!("\"{}\",0", exe.display()))?;
         set_str(&format!("{pk}\\command"), None, &pc_command_for(exe))?;
         Ok(())
@@ -186,7 +196,7 @@ pub fn disable(root: &Root) -> Result<(), String> {
     for c in CLASSES {
         let sk = shell_key(root, c);
         // Kullanıcı bu arada varsayılanı başka bir şeye çevirdiyse ona dokunma.
-        if get_str(&sk, None).as_deref() == Some(VERB) {
+        if get_str(&sk, None).as_deref() == Some(root.verb.as_str()) {
             match get_str(&root.backup, Some(c)) {
                 Some(p) if p != NONE => set_str(&sk, None, &p)?,
                 _ => del_value(&sk, None),
@@ -202,6 +212,18 @@ pub fn disable(root: &Root) -> Result<(), String> {
     }
     del_tree(&root.backup);
     Ok(())
+}
+
+/// Eski FastExplorer entegrasyonu var mı? (yalnızca okur)
+pub fn legacy_present(legacy: &Root) -> bool {
+    key_exists(&legacy.backup)
+}
+
+/// Eski kaydı tamamen geri alır (önceki varsayılan fiil geri yazılır, eski anahtarlar silinir) ve yeni adla etkinleştirir.
+/// Çağıran, kullanıcıdan onay almış olmalıdır. Eski kayıt geri alınamazsa yeni kayıt yazılmaz.
+pub fn migrate_legacy(legacy: &Root, new: &Root, exe: &Path) -> Result<(), String> {
+    disable(legacy)?;
+    enable(new, exe)
 }
 
 /// Kaldırıcı için: yalnızca kayıtlı komut BU exe'yi gösteriyorsa geri alır (örn. geliştirme klasöründeki
@@ -220,13 +242,13 @@ mod tests {
         fn drop(&mut self) {
             del_tree(&self.0);
             // Boş kalan üst test anahtarını sil (başka test hâlâ kullanıyorsa başarısız olur, sorun değil).
-            let p = wide("Software\\FastExplorerUnitTest");
+            let p = wide("Software\\NoxPathUnitTest");
             unsafe { RegDeleteKeyW(HKEY_CURRENT_USER, p.as_ptr()) };
         }
     }
     fn root(tag: &str) -> (Root, Guard) {
-        let base = format!("Software\\FastExplorerUnitTest\\{}_{tag}", std::process::id());
-        (Root { classes: format!("{base}\\Classes"), backup: format!("{base}\\Integration") }, Guard(base))
+        let base = format!("Software\\NoxPathUnitTest\\{}_{tag}", std::process::id());
+        (Root { classes: format!("{base}\\Classes"), backup: format!("{base}\\Integration"), verb: "NoxPath".into() }, Guard(base))
     }
     fn exe() -> std::path::PathBuf {
         std::env::current_exe().unwrap()
@@ -240,7 +262,7 @@ mod tests {
         enable(&r, &e).unwrap();
         assert_eq!(status(&r, &e), Status::On);
         for c in CLASSES {
-            assert_eq!(get_str(&shell_key(&r, c), None).as_deref(), Some(VERB));
+            assert_eq!(get_str(&shell_key(&r, c), None).as_deref(), Some("NoxPath"));
             assert_eq!(get_str(&format!("{}\\command", verb_key(&r, c)), None), Some(command_for(&e)));
         }
         assert_eq!(get_str(&format!("{}\\command", pc_verb_key(&r)), None), Some(pc_command_for(&e)));
@@ -264,7 +286,7 @@ mod tests {
         set_str(&shell_key(&r, "Directory"), None, "open").unwrap();
         enable(&r, &e).unwrap();
         enable(&r, &e).unwrap(); // yeniden etkinleştirme özgün yedeği ezmemeli
-        assert_eq!(get_str(&shell_key(&r, "Directory"), None).as_deref(), Some(VERB));
+        assert_eq!(get_str(&shell_key(&r, "Directory"), None).as_deref(), Some("NoxPath"));
         disable(&r).unwrap();
         assert_eq!(get_str(&shell_key(&r, "Directory"), None).as_deref(), Some("open"));
         assert_eq!(get_str(&shell_key(&r, "Drive"), None), None);
@@ -317,6 +339,27 @@ mod tests {
     }
 
     #[test]
+    fn legacy_migration_restores_old_state_and_enables_new() {
+        let (new, _g) = root("m1");
+        let base = format!("Software\\NoxPathUnitTest\\{}_m1", std::process::id());
+        let legacy = Root { classes: format!("{base}\\LegacyClasses"), backup: format!("{base}\\LegacyIntegration"), verb: "FastExplorer".into() };
+        let e = exe();
+        // Eski kurulum: önceden "open" varsayılanı olan sınıf, eski adla etkin.
+        set_str(&shell_key(&legacy, "Directory"), None, "open").unwrap();
+        enable(&legacy, &e).unwrap();
+        assert!(legacy_present(&legacy));
+        // Yeni kök, eski kökle aynı sınıf ağacını paylaşsaydı önceki değer "open" olarak yedeklenmeliydi: ortak ağaç simülasyonu.
+        let shared = Root { classes: legacy.classes.clone(), backup: new.backup.clone(), verb: "NoxPath".into() };
+        migrate_legacy(&legacy, &shared, &e).unwrap();
+        assert!(!legacy_present(&legacy));
+        assert!(!key_exists(&verb_key(&legacy, "Directory")));
+        assert_eq!(status(&shared, &e), Status::On);
+        assert_eq!(get_str(&shell_key(&shared, "Directory"), None).as_deref(), Some("NoxPath"));
+        disable(&shared).unwrap();
+        assert_eq!(get_str(&shell_key(&shared, "Directory"), None).as_deref(), Some("open"), "özgün değer korunmalı");
+    }
+
+    #[test]
     fn moved_exe_is_reported_stale() {
         let (r, _g) = root("e");
         let e = exe();
@@ -328,9 +371,9 @@ mod tests {
     #[test]
     fn nothing_outside_test_root_is_touched() {
         let (r, _g) = root("f");
-        let before = key_exists("Software\\Classes\\Directory\\shell\\FastExplorer");
+        let before = key_exists("Software\\Classes\\Directory\\shell\\NoxPath");
         enable(&r, &exe()).unwrap();
-        assert_eq!(key_exists("Software\\Classes\\Directory\\shell\\FastExplorer"), before);
+        assert_eq!(key_exists("Software\\Classes\\Directory\\shell\\NoxPath"), before);
         disable(&r).unwrap();
     }
 }

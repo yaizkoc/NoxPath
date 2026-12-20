@@ -1,4 +1,4 @@
-# FastExplorer
+# NoxPath
 
 [Türkçe](README.tr.md) · English
 
@@ -23,24 +23,28 @@ A fast, GPU-accelerated, original file manager for Windows, written in Rust. It 
 Download from the release page and verify the SHA-256 values listed in `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\FastExplorer-Setup.exe -Algorithm SHA256
+Get-FileHash .\NoxPath-Setup.exe -Algorithm SHA256
 ```
 
-- **FastExplorer-Setup.exe**: per-user installer (no administrator rights). Installs to `%LOCALAPPDATA%\Programs\FastExplorer`, adds a Start menu shortcut and an entry in *Settings → Apps*. The installer UI is Turkish.
-- **FastExplorer-Portable.exe**: the same application as a single file; run it from anywhere. Settings are still stored in `%APPDATA%\FastExplorer`.
+- **NoxPath-Setup.exe**: per-user installer (no administrator rights). Installs to `%LOCALAPPDATA%\Programs\NoxPath`, adds a Start menu shortcut and an entry in *Settings → Apps*. The installer UI is Turkish.
+- **NoxPath-Portable.exe**: the same application as a single file; run it from anywhere. Settings are still stored in `%APPDATA%\NoxPath`.
 
 No Visual C++ Redistributable is required (the C runtime is linked statically). An OpenGL-capable graphics driver is required.
 
 ## Default folder manager integration (optional)
 
-Off by default. *Settings → WINDOWS → Default folder manager* asks for confirmation and then, for the current user only (`HKEY_CURRENT_USER`), adds a "FastExplorer ile aç" verb for folders, drives and *This PC*, and makes it the default verb for `Directory` and `Drive`. File type associations, `explorer.exe`, Windows Defender and `HKLM` are never touched. Turning the switch off (or uninstalling) restores the previous state. `Win+E` and Explorer's own windows stay with Explorer. Details: [docs/WINDOWS_INTEGRATION.md](docs/WINDOWS_INTEGRATION.md).
+Off by default. *Settings → WINDOWS → Default folder manager* asks for confirmation and then, for the current user only (`HKEY_CURRENT_USER`), adds a "NoxPath ile aç" verb for folders, drives and *This PC*, and makes it the default verb for `Directory` and `Drive`. File type associations, `explorer.exe`, Windows Defender and `HKLM` are never touched. Turning the switch off (or uninstalling) restores the previous state. `Win+E` and Explorer's own windows stay with Explorer. Details: [docs/WINDOWS_INTEGRATION.md](docs/WINDOWS_INTEGRATION.md).
+
+## Migrating from FastExplorer
+
+NoxPath is the new name of FastExplorer. On first start it copies `settings.txt` and `favorites.txt` from `%APPDATA%\FastExplorer` to `%APPDATA%\NoxPath` (the old folder is left untouched and nothing is overwritten). If the old "default folder manager" integration is found, NoxPath asks whether to **move** it (old registration is rolled back, then NoxPath is enabled), **only roll back** the old registration, or decide **later**. The installer never touches an existing FastExplorer installation; remove it from *Settings → Apps* when you like.
 
 ## Build from source
 
 Requirements: Windows x64, Rust (MSVC toolchain), Windows SDK (for `rc.exe`).
 
 ```powershell
-cargo build --release          # app: target\release\fastexplorer.exe
+cargo build --release          # app: target\release\noxpath.exe
 powershell -File scripts\build-dist.ps1   # dist\ Setup + Portable + SHA256SUMS.txt
 ```
 

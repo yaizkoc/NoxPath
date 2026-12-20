@@ -1,6 +1,6 @@
 # Kullanım: powershell -File tests\ui\run.ps1 -Script tests\ui\buttons.txt [-Out sonuc.txt]
 # Test klasörü yalnızca geçici dizinde oluşturulur; gerçek dosyalara dokunulmaz.
-param([string]$Script, [string]$Out = "", [string]$Exe = "$PSScriptRoot\..\..\target\testkit\release\fastexplorer.exe", [int]$Timeout = 120, [int]$BigMB = 0, [string]$PreClip = "")
+param([string]$Script, [string]$Out = "", [string]$Exe = "$PSScriptRoot\..\..\target\testkit\release\noxpath.exe", [int]$Timeout = 120, [int]$BigMB = 0, [string]$PreClip = "")
 $root = Join-Path $env:TEMP "fe_uitest"
 if (Test-Path $root) { Remove-Item $root -Recurse -Force }
 $d = Join-Path $root "work"
