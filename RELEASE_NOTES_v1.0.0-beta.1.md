@@ -4,10 +4,14 @@
 
 | File | Size (bytes) | SHA-256 |
 |---|---|---|
-| NoxPath-Setup.exe | 8077312 | `a1a4334f7a5fb28ad38452c5b1877b92af9f0d5b1e88c23de5776f735dd04b50` |
-| NoxPath-Portable.exe | 7710208 | `79155877c400f2f062fa1bbbd0e97ac1ff28bc7e578b7a3dc7d28751374918fc` |
+| NoxPath-Setup.exe | 8103424 | `cc946f3e0cb276d88e83db0500753e37afed1c85e8de17cf7a974463c05ccfbe` |
+| NoxPath-Portable.exe | 7736320 | `06ee13bfe630840bf29ea0d131dd6a20c12fe564320731d63c8f960cca95db52` |
 
 Verify / Doğrulama: `Get-FileHash .\NoxPath-Setup.exe -Algorithm SHA256`
+
+## Renamed from FastExplorer / FastExplorer'dan yeniden adlandırıldı
+
+This project was called FastExplorer during development. Existing settings are copied on first start and an old default-folder-manager registration can be moved after confirmation (see README). / Proje geliştirme sırasında FastExplorer adını taşıyordu. Mevcut ayarlar ilk açılışta kopyalanır; eski varsayılan klasör yöneticisi kaydı onayla taşınabilir (README'ye bakın).
 
 ## Renamed from FastExplorer / FastExplorer'dan yeniden adlandırıldı
 

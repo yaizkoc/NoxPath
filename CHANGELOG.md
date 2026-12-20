@@ -8,6 +8,7 @@ First public pre-release (beta).
 
 ### Added
 - GPU-accelerated file manager (Rust, egui / glow): tabs, dual pane, Details / List / Icons views, thumbnails, preview and details panel, unified navigation bar, expandable sidebar tree, drive capacity gauges.
+- Multi-selection: rubber-band (drag a rectangle on empty space, Ctrl toggles, edge auto-scroll) in Details, List and Icons views.
 - Windows clipboard compatibility (copy / cut / paste with Explorer and other apps).
 - Verified copy / move engine with progress, ETA, pause, cancel, conflict dialog, free-space pre-check and precise rollback.
 - Recycle-Bin-only deletion via `IFileOperation`; deletion is refused when recycling cannot be guaranteed.

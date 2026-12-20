@@ -695,7 +695,10 @@ impl App {
                     return;
                 }
                 let list_rect = ui.available_rect_before_wrap();
-                let bg = ui.interact(list_rect, hid(("listbg", pi)), Sense::click());
+                let bg = ui.interact(list_rect, hid(("listbg", pi)), Sense::click_and_drag());
+                if bg.secondary_clicked() {
+                    tab.sel.clear();
+                }
                 bg.context_menu(|ui| blank_menu(ui, tab, &mut sh, &root));
                 if bg.clicked() {
                     tab.sel.clear();
@@ -707,6 +710,7 @@ impl App {
                     ViewMode::List => draw_grid(ui, ctx, tab, &mut sh, &root, false),
                     ViewMode::Icons => draw_grid(ui, ctx, tab, &mut sh, &root, true),
                 }
+                rubber_band(ui, ctx, tab, &bg);
                 if sh.drag.as_ref().is_some_and(|(from, _)| *from != pi)
                     && sh.drop_target.is_none()
                     && ctx.input(|i| i.pointer.hover_pos()).is_some_and(|h| list_rect.contains(h))
@@ -1098,6 +1102,80 @@ fn interact_item(ui: &mut Ui, ctx: &egui::Context, resp: &Response, tab: &mut Ta
     resp.context_menu(|ui| item_menu(ui, tab, sh, root, &name, dir));
 }
 
+/// Dikdörtgenin (içerik koordinatı: y kaydırma dahil, üstten) kestiği öğelerin görünüm konumları.
+fn band_hits(tab: &Tab, r: Rect) -> Vec<usize> {
+    let (inner, cw, ch) = tab.lay;
+    let n = tab.count();
+    if n == 0 || ch <= 0.0 {
+        return vec![];
+    }
+    let cols = if cw > 0.0 { tab.cols.max(1) } else { 1 };
+    let lo = (r.top() / ch).floor().max(0.0) as usize;
+    let hi = ((r.bottom() / ch).floor().max(0.0) as usize).min((n - 1) / cols);
+    let (rx0, rx1) = (r.left() - inner.left(), r.right() - inner.left());
+    let mut out = vec![];
+    for row in lo..=hi {
+        for c in 0..cols {
+            if cw > 0.0 {
+                let x0 = 6.0 + c as f32 * cw;
+                if x0 + cw - 4.0 < rx0 || x0 > rx1 {
+                    continue;
+                }
+            }
+            let pos = row * cols + c;
+            if pos < n {
+                out.push(pos);
+            }
+        }
+    }
+    out
+}
+
+/// Boş alanda sol tuşla sürükleyerek seçim dikdörtgeni; Ctrl ile mevcut seçimi tersler. Kenara yaklaşınca liste kayar.
+fn rubber_band(ui: &mut Ui, ctx: &egui::Context, tab: &mut Tab, bg: &Response) {
+    let inner = tab.lay.0;
+    let (down, pos, origin, ctrl) = ctx.input(|i| (i.pointer.primary_down(), i.pointer.interact_pos(), i.pointer.press_origin(), i.modifiers.command));
+    if bg.drag_started_by(egui::PointerButton::Primary)
+        && let Some(o) = origin
+        && inner.contains(o)
+    {
+        let base = if ctrl { tab.sel.clone() } else { std::collections::HashSet::new() };
+        tab.sel = base.clone();
+        tab.rename = None;
+        tab.band = Some(crate::app::Band { start: Pos2::new(o.x, o.y - inner.top() + tab.scroll_y), base });
+    }
+    let Some(b) = tab.band.as_ref() else { return };
+    let (Some(p), true) = (pos, down) else {
+        tab.band = None;
+        return;
+    };
+    let (start, base) = (b.start, b.base.clone());
+    let dy = if p.y < inner.top() + 24.0 { -(inner.top() + 24.0 - p.y).min(48.0) / 3.0 } else if p.y > inner.bottom() - 24.0 { (p.y - inner.bottom() + 24.0).min(48.0) / 3.0 } else { 0.0 };
+    if dy != 0.0 {
+        tab.restore_scroll = Some((tab.scroll_y + dy).max(0.0));
+        ctx.request_repaint();
+    }
+    let cur = Pos2::new(p.x.clamp(inner.left(), inner.right()), p.y.clamp(inner.top(), inner.bottom()) - inner.top() + tab.scroll_y);
+    let hits = band_hits(tab, Rect::from_two_pos(start, cur));
+    let mut sel = base;
+    for &h in &hits {
+        let name = &tab.entries[tab.entry_at(h)].name;
+        if !(ctrl && sel.remove(name)) {
+            sel.insert(name.clone());
+        }
+    }
+    if let (Some(&f), Some(&l)) = (hits.first(), hits.last()) {
+        tab.anchor = Some(tab.entry_at(f));
+        tab.cursor = Some(tab.entry_at(l));
+    }
+    tab.sel = sel;
+    let off = vec2(0.0, inner.top() - tab.scroll_y);
+    let rc = Rect::from_two_pos(start, cur).translate(off);
+    let pt = ui.painter().with_clip_rect(inner);
+    pt.rect_filled(rc, 2.0, ACCENT().gamma_multiply(0.16));
+    pt.rect_stroke(rc, 2.0, Stroke::new(1.0, ACCENT().gamma_multiply(0.8)), StrokeKind::Inside);
+}
+
 fn is_cut(sh: &Shared, root: &Path, name: &str) -> bool {
     match sh.clipboard {
         Some((Kind::Move, v)) => v.iter().any(|p| p.parent() == Some(root) && p.file_name().is_some_and(|n| n.to_string_lossy() == name)),
@@ -1256,6 +1334,8 @@ fn draw_details(ui: &mut Ui, ctx: &egui::Context, tab: &mut Tab, sh: &mut Shared
     tab.scroll_y = out.state.clamped_offset().y;
     tab.view_h = out.inner_rect.height();
     tab.cols = 1;
+    tab.lay = (out.inner_rect, 0.0, ROW_H);
+    crate::testkit::hot("listarea", out.inner_rect, true);
 }
 
 fn draw_grid(ui: &mut Ui, ctx: &egui::Context, tab: &mut Tab, sh: &mut Shared, root: &Path, large: bool) {
@@ -1342,6 +1422,8 @@ fn draw_grid(ui: &mut Ui, ctx: &egui::Context, tab: &mut Tab, sh: &mut Shared, r
     });
     tab.scroll_y = out.state.clamped_offset().y;
     tab.view_h = out.inner_rect.height();
+    tab.lay = (out.inner_rect, cw, ch);
+    crate::testkit::hot("listarea", out.inner_rect, true);
 }
 
 #[allow(dead_code)]

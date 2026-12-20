@@ -1,0 +1,150 @@
+# Çoklu seçim: dikdörtgenle seçim, Ctrl/Shift tıklama, toplu sürükleme, sağ tık davranışı (3 görünüm). Geçici klasörde.
+wait_idle
+expect loc {DIR}
+expect nsel 0
+# ===== AYRINTILAR =====
+click @Ayrıntılar
+wait 5
+# boş alandan satırlara sürükle
+down @listarea
+move @row:a.txt
+shot sel_band_details.png
+up @row:a.txt
+wait 3
+expect sel a.txt|b.txt|c.log|img.png
+# boş alana tıkla: seçim kalkar
+click @listarea
+expect nsel 0
+# Ctrl+tıklama: ekle / çıkar
+click @row:a.txt
+click @row:c.log ctrl
+expect sel a.txt|c.log
+click @row:a.txt ctrl
+expect sel c.log
+# Shift+tıklama aralığı
+click @row:a.txt
+click @row:c.log shift
+expect sel a.txt|b.txt|c.log
+# Shift+Ctrl: mevcut seçime aralık ekler
+click @row:Alt ctrl
+expect sel Alt|a.txt|b.txt|c.log
+# seçili öğeye sağ tık: seçim bozulmaz, öğe menüsü açılır
+click @row:a.txt
+click @row:c.log shift
+rclick @row:b.txt
+wait 3
+expect nsel 3
+expect_visible @menu:Kes true
+key Escape
+wait 3
+# seçili olmayan öğeye sağ tık: yalnız o seçilir
+rclick @row:img.png
+wait 3
+expect sel img.png
+key Escape
+wait 3
+# boş alana sağ tık: seçim kalkar, boş alan menüsü açılır
+rclick @listarea
+wait 3
+expect nsel 0
+expect_visible @menu:Yeni klasör true
+key Escape
+wait 3
+# Ctrl ile dikdörtgen: mevcut seçimi tersler
+click @row:b.txt
+down @listarea ctrl
+move @row:b.txt ctrl
+up @row:b.txt ctrl
+wait 3
+expect sel c.log|img.png
+click @listarea
+# toplu sürükleme
+click @row:a.txt
+click @row:b.txt ctrl
+down @row:a.txt
+move @row:Hedef
+up @row:Hedef
+wait_idle
+exists {DIR}\Hedef\a.txt
+exists {DIR}\Hedef\b.txt
+missing {DIR}\a.txt
+missing {DIR}\b.txt
+# ===== LİSTE =====
+click @Liste
+wait 5
+down @listarea
+move @row:c.log
+shot sel_band_list.png
+up @row:c.log
+wait 3
+expect_has sel c.log
+expect_has sel img.png
+click @listarea
+expect nsel 0
+click @row:c.log
+click @row:img.png ctrl
+expect sel c.log|img.png
+rclick @row:c.log
+wait 3
+expect nsel 2
+expect_visible @menu:Kes true
+key Escape
+wait 3
+rclick @listarea
+wait 3
+expect nsel 0
+expect_visible @menu:Yeni klasör true
+key Escape
+wait 3
+click @row:c.log
+click @row:img.png ctrl
+down @row:c.log
+move @row:Hedef
+up @row:Hedef
+wait_idle
+exists {DIR}\Hedef\c.log
+exists {DIR}\Hedef\img.png
+# ===== SİMGELER =====
+touch {DIR}\x1.txt
+touch {DIR}\x2.txt
+sleep 1500
+wait 5
+wait_idle
+click @Simgeler
+wait 5
+down @listarea
+move @row:Alt
+shot sel_band_icons.png
+up @row:Alt
+wait 3
+expect_has sel x1.txt
+expect_has sel x2.txt
+expect_has sel Alt
+click @listarea
+expect nsel 0
+click @row:x1.txt
+click @row:x2.txt shift
+expect sel x1.txt|x2.txt
+click @row:Alt ctrl
+expect sel Alt|x1.txt|x2.txt
+rclick @row:x1.txt
+wait 3
+expect nsel 3
+expect_visible @menu:Kes true
+key Escape
+wait 3
+rclick @listarea
+wait 3
+expect nsel 0
+expect_visible @menu:Yeni klasör true
+key Escape
+wait 3
+click @row:x1.txt
+click @row:x2.txt ctrl
+down @row:x1.txt
+move @row:Hedef
+up @row:Hedef
+wait_idle
+exists {DIR}\Hedef\x1.txt
+exists {DIR}\Hedef\x2.txt
+end

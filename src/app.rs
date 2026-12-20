@@ -41,7 +41,16 @@ pub struct Rename {
     pub focused: bool,
 }
 
+/// Boş alanda sürükleyerek çizilen seçim dikdörtgeni (başlangıç: x ekran, y içerik koordinatı).
+pub struct Band {
+    pub start: egui::Pos2,
+    pub base: HashSet<String>,
+}
+
 pub struct Tab {
+    /// Son çizilen liste alanı, hücre genişliği (0 = ayrıntılar), satır/hücre yüksekliği.
+    pub lay: (egui::Rect, f32, f32),
+    pub band: Option<Band>,
     pub loc: Loc,
     pub back: Vec<Loc>,
     pub fwd: Vec<Loc>,
@@ -110,6 +119,8 @@ impl Tab {
             view_h: 400.0,
             view_mode: ViewMode::Details,
             cols: 1,
+            lay: (egui::Rect::NOTHING, 0.0, 0.0),
+            band: None,
             hidden,
             started: Instant::now(),
             first_rows_ms: None,
