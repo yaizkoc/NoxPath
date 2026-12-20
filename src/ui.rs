@@ -1427,6 +1427,7 @@ impl App {
     /// Ayarlar penceresi: tema, simge boyutu, küçük resimler, animasyon, cam efekti, bilgi göstergesi.
     pub fn settings_window(&mut self, ctx: &egui::Context) {
         if !self.settings_open {
+            self.integ = None;
             return;
         }
         let before = self.settings.clone();
@@ -1434,6 +1435,9 @@ impl App {
         let mut open = true;
         let mica = crate::winapi::mica_supported();
         let mut hidden = self.show_hidden;
+        let exe = std::env::current_exe().unwrap_or_default();
+        let ist = *self.integ.get_or_insert_with(|| crate::integration::status(&crate::integration::Root::live(), &exe));
+        let mut integ_on = ist != crate::integration::Status::Off;
         egui::Window::new("Ayarlar")
             .title_bar(false)
             .resizable(false)
@@ -1471,6 +1475,15 @@ impl App {
                     toggle_row(ui, "Gizli dosyaları göster", "", &mut hidden, true);
                     toggle_row(ui, "Ana sayfada son kullanılanları gizle", "", &mut s.hide_recents, true);
                 });
+                settings_card(ui, "WINDOWS", |ui| {
+                    let sub = match ist {
+                        crate::integration::Status::Off => "Klasör ve diskleri FastExplorer ile açar; kapatınca tamamen geri alınır",
+                        crate::integration::Status::On => "Etkin; kapatınca önceki durum geri yüklenir",
+                        crate::integration::Status::Stale => "Uygulama yolu değişmiş; kapatıp yeniden etkinleştirin",
+                        crate::integration::Status::Partial => "Yarım kalmış kayıt; kapatarak temizleyin",
+                    };
+                    toggle_row(ui, "Varsayılan klasör yöneticisi", sub, &mut integ_on, true);
+                });
                 settings_card(ui, "GELİŞMİŞ", |ui| {
                     let sub = if mica { "Yarı saydam yüzey ve hafif bulanıklık; yeniden başlatınca uygulanır" } else { "Bu Windows sürümünde desteklenmiyor; mat siyah tema kullanılır" };
                     toggle_row(ui, "Cam efekti", sub, &mut s.glass, mica);
@@ -1489,6 +1502,17 @@ impl App {
             }
             self.settings = s;
             self.settings.save();
+        }
+        if integ_on != (ist != crate::integration::Status::Off) {
+            if integ_on {
+                self.confirm_integ = true; // onay olmadan etkinleştirilmez
+            } else {
+                match crate::integration::disable(&crate::integration::Root::live()) {
+                    Ok(()) => self.say("Varsayılan klasör yöneticisi kapatıldı; eski ayarlar geri yüklendi", false),
+                    Err(e) => self.say(format!("Geri alınamadı: {e}"), true),
+                }
+                self.integ = None;
+            }
         }
         if !open {
             self.settings_open = false;

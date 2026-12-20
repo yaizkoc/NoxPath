@@ -1,0 +1,28 @@
+# Varsayılan klasör yöneticisi entegrasyonu (testkit derlemesi geçici HKCU\Software\FastExplorerTest köküne yazar)
+wait_idle
+expect integ Off
+click @Ayarlar
+wait 6
+expect_visible @set:Varsayılan klasör yöneticisi true
+# Aç → onay penceresi çıkar, henüz hiçbir şey yazılmaz
+click @set:Varsayılan klasör yöneticisi
+wait 6
+expect dialog integration
+expect integ Off
+# Vazgeç → yine kapalı
+click @dlg:Vazgeç
+wait 6
+expect dialog none
+expect integ Off
+# Tekrar aç → onayla
+click @set:Varsayılan klasör yöneticisi
+wait 6
+click @dlg:Etkinleştir
+wait 8
+expect integ On
+expect dialog none
+# Kapat → anında tamamen geri alınır
+click @set:Varsayılan klasör yöneticisi
+wait 8
+expect integ Off
+end

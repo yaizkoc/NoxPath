@@ -1,62 +1,49 @@
-# FastExplorer – Windows entegrasyonu tasarımı
+# FastExplorer – Windows entegrasyonu
 
-**Durum: yalnızca tasarım. Bugün hiçbir kayıt defteri anahtarı, dosya ilişkisi veya sistem ayarı değiştirilmiyor.**
+**Durum: uygulandı, isteğe bağlı ve varsayılan olarak KAPALI.** Uygulama kendiliğinden hiçbir kayıt defteri değeri yazmaz. Entegrasyon yalnızca kullanıcı Ayarlar > WINDOWS > "Varsayılan klasör yöneticisi" anahtarını açar ve açılan onay penceresinde "Etkinleştir"i seçerse yapılır.
 
-## İlkeler
+## Ne yapar
 
-1. **İsteğe bağlı:** Uygulama kendiliğinden hiçbir şey kurmaz. Entegrasyon yalnızca kullanıcı açıkça isterse yapılır.
-2. **Yalnızca kullanıcı kapsamı:** Sadece `HKEY_CURRENT_USER\Software\Classes` altına yazılır. `HKLM` yok, yönetici yetkisi yok, UAC yok.
-3. **Eklemeli ve geri alınabilir:** Mevcut hiçbir değerin üzerine yazılmaz. Üzerine yazılması gereken bir değer varsa önce yedeklenir.
-4. **Dokunulmayanlar:** `explorer.exe`, görev çubuğu, masaüstü, `Winlogon\Shell`, Windows Defender, dosya ilişkilendirmelerinin `UserChoice` anahtarları.
-5. **Önce önizleme:** Varsayılan davranış "kuru çalıştırma"dır; neyin yazılacağı listelenir, yazılmaz.
-
-## Komut satırı arayüzü (planlanan)
-
-```
-fastexplorer --integration status      # mevcut durum, yazma yok
-fastexplorer --integration plan        # yazılacak anahtarları listeler, yazma yok
-fastexplorer --integration install     # onay ister, sonra uygular
-fastexplorer --integration uninstall   # yalnızca kendi eklediklerini siler, yedeği geri yükler
-```
-
-`install` ve `uninstall` etkileşimli onay ister (`--yes` yoksa). Her ikisi de tekrar çalıştırılabilir (idempotent).
-
-## Katman 1 – "FastExplorer'da aç" (önerilen, risksiz)
-
-Klasörlere sağ tık menüsüne bir komut ekler. Explorer'ın varsayılanını değiştirmez.
+Yalnızca `HKEY_CURRENT_USER\Software\Classes` altına yazılır (yönetici izni ve UAC gerekmez; Windows 10 ve Windows 11'de aynı anahtarlar geçerlidir). Yazılanlar:
 
 | Anahtar | Değer |
 |---|---|
-| `HKCU\Software\Classes\Directory\shell\FastExplorer` | `(Default)` = `FastExplorer'da aç` |
-| `…\FastExplorer\command` | `"<exe yolu>" "%1"` |
-| `HKCU\Software\Classes\Directory\Background\shell\FastExplorer\command` | `"<exe yolu>" "%V"` |
-| `HKCU\Software\Classes\Drive\shell\FastExplorer\command` | `"<exe yolu>" "%1"` |
+| `…\Directory\shell\FastExplorer` | `(Default)` = `FastExplorer ile aç`, `Icon` = exe |
+| `…\Directory\shell\FastExplorer\command` | `"<exe>" "%1"` |
+| `…\Drive\shell\FastExplorer` ve `\command` | aynı |
+| `…\Directory\shell` ve `…\Drive\shell` | `(Default)` = `FastExplorer` (varsayılan fiil) |
+| `HKCU\Software\FastExplorer\Integration` | önceki varsayılan fiillerin yedeği |
 
-Windows 11'de bu girdiler yeni (kısa) menüde değil, "Daha fazla seçenek göster" (klasik) menüsünde görünür.
-Uygulama bu çağrıları zaten işler: `main.rs` komut satırından klasör veya dosya yolu alır ve tırnak kalıntılarını temizler.
+Sonuç: klasörleri veya diskleri kabuk üzerinden açan uygulamalar (Çalıştır penceresi, "klasörü aç" düğmeleri, başka programların "dizini göster" komutları) FastExplorer'ı başlatır. Klasörlere sağ tıkta ayrıca "FastExplorer ile aç" girdisi görünür; Windows 11'de bu girdi "Daha fazla seçenek göster" menüsündedir.
 
-## Katman 2 – Klasörler için varsayılan eylem (isteğe bağlı, ayrıca onaylanır)
+## Dokunulmayanlar
 
-`HKCU\Software\Classes\Directory\shell` anahtarının `(Default)` değeri `FastExplorer` yapılır.
-Bu, klasörleri **kabuk üzerinden açan üçüncü taraf uygulamaların** (ör. "klasörü aç" düğmeleri) FastExplorer'ı kullanmasını sağlar.
+- Dosya türü ilişkileri (uzantı anahtarları, `UserChoice`): hiç yazılmaz.
+- `explorer.exe`, görev çubuğu, masaüstü, `Winlogon\Shell`, Windows Defender: dokunulmaz.
+- `HKLM`, `HKCR` ve `HKU`: yazılmaz (kaynak denetim testi bunu zorunlu kılar).
 
-Bilinen sınırlar (kullanıcıya kurulumdan önce gösterilir):
-- `Win+E` ve Explorer'ın kendi gezinmesi değişmez. Windows 11 bunu ayarla değiştirmeye izin vermez ve bunu zorlayan yöntemler (kabuk değiştirme, `explorer.exe` yamalama) bu proje için kapsam dışıdır.
-- Önceki `(Default)` değeri (genellikle yok) `%APPDATA%\FastExplorer\integration-backup.json` dosyasına yazılır; `uninstall` bunu geri yükler.
+## Geri alma
 
-## Geri alma güvencesi
+Ayarlardan anahtar kapatılınca onay istenmeden ve anında:
 
-- Kurulum, yazdığı her anahtarı ve önceki değerleri yedek dosyasına **yazmadan önce** kaydeder.
-- `uninstall` yalnızca yedek dosyasında kayıtlı anahtarları siler. Yedek yoksa hiçbir şey silmez ve bunu söyler.
-- Kurulumdan sonra değerler geri okunup doğrulanır; uyuşmazlıkta işlem geri alınır.
-- Silinen tek şey, FastExplorer'ın kendi eklediği anahtarlardır.
+1. Önceki varsayılan fiil geri yazılır (yoksa değer silinir). Kullanıcı bu arada varsayılanı başka bir şeye çevirdiyse ona dokunulmaz.
+2. FastExplorer'ın kendi fiil anahtarları ve yedek anahtarı silinir.
 
-## Uygulanırken test planı
+Yedek yoksa ve fiil anahtarı bize ait görünmüyorsa hiçbir şey silinmez; hata gösterilir. Etkinleştirme sırasında bir adım başarısız olursa veya yazılan değerler geri okunup doğrulanamazsa işlem otomatik geri alınır. Aynı adlı, bize ait olmayan bir fiil varsa üzerine yazılmaz.
 
-- Kayıt defteri erişimi bir arayüz (trait) arkasında; testler gerçek kayıt defterine değil bellek içi sahte uygulamaya yazar.
-- Elle test: sanal makinede veya yedek alınmış kullanıcı profilinde `plan` → `install` → `status` → `uninstall` → `status`.
-- Güvenlik denetimi: `reg query` ile yalnızca `HKCU\Software\Classes\...\FastExplorer` altındaki anahtarların oluştuğu ve kaldırıldığı doğrulanır.
+Elle geri alma (uygulama açılamıyorsa): `HKCU\Software\Classes\Directory\shell` ve `Drive\shell` altındaki `FastExplorer` anahtarlarını silin, aynı `shell` anahtarlarının `(Default)` değerini yedekteki değere (`HKCU\Software\FastExplorer\Integration`; `none` ise silin) çevirin.
 
-## Bu aşamada bilerek yapılmayanlar
+## Win+E uyumluluğu (araştırma sonucu, uygulanmadı)
 
-Kayıt defteri yazan kod henüz yok. Kayıt defteri için ek bağımlılık eklenmedi. Entegrasyon istenirse ayrı bir sürümde, yukarıdaki arayüzle ve testleriyle eklenir.
+`Win+E` kısayolunu Windows kabuğu (Explorer) işler; belgelenmiş bir yönlendirme API'si yoktur. Topluluk kaynaklarında, `HKCU\Software\Classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}` altına bir komut yazarak Win+E'yi başka bir dosya yöneticisine yönlendirme yöntemi anlatılıyor (örnek: FileVoyager forumu). Bu davranış belgelenmemiş, derlemeye göre değişebilir ve doğrulanamadı. Ayrıca Explorer'ın kendi başlatma yolunu değiştirdiği için "Explorer'a dokunma" ilkesiyle çelişir. Bu nedenle uygulanmadı. Win+E Explorer'da kalır. Alternatif olarak kullanıcı AutoHotkey ile `#e::Run` gibi kendi kısayolunu tanımlayabilir.
+
+## Komut satırı
+
+`FastExplorer.exe <klasör|disk>...` desteklenir. Tırnak kalıntıları temizlenir; `"C:\"` komut satırında `C:"` olarak ayrıştığından `C:` kök dizine (`C:\`) çevrilir.
+
+## Test
+
+- Birim testleri (`src/integration.rs`): geçici `HKCU\Software\FastExplorerUnitTest\<pid>` köküne yazar; etkinleştirme/geri alma, önceki varsayılanın geri yüklenmesi, kullanıcı değişikliğinin korunması, yabancı fiile dokunmama, eski exe yolu tespiti.
+- `testkit` derlemesi gerçek `Software\Classes` yoluna asla yazmaz (`Root::live()` geçici köke yönlenir); `tests/ui/integ.txt` onay penceresi akışını (vazgeç, etkinleştir, kapat) bu kökte sınar.
+- `tests/safety.rs`: entegrasyon kodunda yalnızca `HKEY_CURRENT_USER`, yalnızca `Directory`/`Drive` sınıfları ve `enable` çağrısının tek yerde (onay penceresi) bulunması zorunlu.
+- Gerçek kullanıcı kayıt defterinde etkinleştirme bu sürümde otomatik denenmedi; kullanıcı onayı gerektirir.

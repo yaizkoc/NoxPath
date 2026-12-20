@@ -17,7 +17,11 @@ fn main() -> eframe::Result {
     // Komut satırı: FastExplorer.exe [klasör|dosya]... (tırnak kalıntıları temizlenir)
     let args: Vec<PathBuf> = std::env::args_os()
         .skip(1)
-        .map(|a| PathBuf::from(a.to_string_lossy().trim_matches('"').to_string()))
+        .map(|a| {
+            let s = a.to_string_lossy().trim_matches('"').to_string();
+            // `"C:\"` komut satırında `C:"` olarak ayrışır; "C:" geçerli dizin demektir, kök yapılır.
+            PathBuf::from(if s.len() == 2 && s.ends_with(':') { format!("{s}\\") } else { s })
+        })
         .filter(|p| !p.as_os_str().is_empty() && !p.to_string_lossy().starts_with("--"))
         .collect();
     // Cam efekti: pencere saydam oluşturulmalı; yalnızca ayar açık ve Windows 11 (22621+) ise.

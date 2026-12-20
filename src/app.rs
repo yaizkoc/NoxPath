@@ -526,6 +526,9 @@ pub struct App {
     pub job: Option<Job>,
     pub settings: Settings,
     pub settings_open: bool,
+    /// Varsayılan klasör yöneticisi durumu (ayarlar açıkken önbellek) ve onay penceresi.
+    pub integ: Option<crate::integration::Status>,
+    pub confirm_integ: bool,
     theme_applied: bool,
     pub frame_ms: f64,
     glass_applied: bool,
@@ -699,6 +702,8 @@ impl App {
             job: None,
             settings: settings.clone(),
             settings_open: false,
+            integ: None,
+            confirm_integ: false,
             theme_applied: false,
             frame_ms: 0.0,
             glass_applied: false,
@@ -1028,6 +1033,43 @@ impl App {
                 let p = self.pending.take().unwrap();
                 if let Some(pol) = c {
                     self.run_job(ctx, p.kind, p.srcs, p.dst, pol);
+                }
+            }
+        }
+        if self.confirm_integ {
+            let mut choice = None;
+            egui::Window::new("Varsayılan klasör yöneticisi").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+                ui.set_max_width(420.0);
+                ui.label("Klasörler ve diskler kabuk üzerinden açıldığında FastExplorer kullanılacak.");
+                ui.add_space(4.0);
+                for t in [
+                    "Yalnızca bu kullanıcı için yazılır; yönetici izni gerekmez.",
+                    "Dosya türü ilişkileri, Explorer ve Defender değişmez.",
+                    "Win+E ve Explorer'ın kendi pencereleri Explorer'da kalır.",
+                    "Ayarlardan kapatınca önceki durum tamamen geri yüklenir.",
+                ] {
+                    ui.label(egui::RichText::new(format!("• {t}")).color(crate::theme::TXT_DIM()));
+                }
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    for (label, yes) in [("Etkinleştir", true), ("Vazgeç", false)] {
+                        let r = ui.button(label);
+                        crate::testkit::hot(format!("dlg:{label}"), r.rect, true);
+                        if r.clicked() {
+                            choice = Some(yes);
+                        }
+                    }
+                });
+            });
+            if let Some(yes) = choice {
+                self.confirm_integ = false;
+                if yes {
+                    let exe = std::env::current_exe().unwrap_or_default();
+                    match crate::integration::enable(&crate::integration::Root::live(), &exe) {
+                        Ok(()) => self.say("Varsayılan klasör yöneticisi etkinleştirildi", false),
+                        Err(e) => self.say(format!("Etkinleştirilemedi: {e}"), true),
+                    }
+                    self.integ = None;
                 }
             }
         }
@@ -1495,9 +1537,10 @@ impl App {
             None => "none".into(),
             Some((k, v)) => format!("{}:{}", if *k == Kind::Move { "cut" } else { "copy" }, v.len()),
         });
+        m.insert("integ".into(), format!("{:?}", crate::integration::status(&crate::integration::Root::live(), &std::env::current_exe().unwrap_or_default())));
         m.insert("toast".into(), self.toast.as_ref().map(|t| t.0.clone()).unwrap_or_default());
         m.insert("job".into(), self.job.as_ref().map(|j| j.label.clone()).unwrap_or_else(|| "none".into()));
-        m.insert("dialog".into(), if self.pending.is_some() { "conflict".into() } else if self.confirm_del.is_some() { "delete".into() } else { "none".into() });
+        m.insert("dialog".into(), if self.pending.is_some() { "conflict".into() } else if self.confirm_del.is_some() { "delete".into() } else if self.confirm_integ { "integration".into() } else { "none".into() });
         m.insert("sort".into(), format!("{:?}:{}", t.sort.0, if t.sort.1 { "asc" } else { "desc" }).to_lowercase());
         m.insert("rename".into(), t.rename.as_ref().map(|r| r.orig.clone()).unwrap_or_default());
         m.insert("editing".into(), t.editing.to_string());

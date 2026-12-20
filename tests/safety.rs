@@ -44,3 +44,23 @@ fn test_env_vars_only_behind_testkit_feature() {
         assert!(a[..i].rsplit("\n").take(8).any(|l| l.contains("cfg!(feature = \"testkit\")")), "{env} testkit özelliğine bağlı değil");
     }
 }
+
+/// Varsayılan klasör yöneticisi entegrasyonu yalnızca HKCU'ya yazar; sistem bileşenlerine dokunmaz.
+#[test]
+fn integration_touches_only_hkcu_and_own_keys() {
+    let src = std::fs::read_to_string("src/integration.rs").unwrap();
+    let prod: String = src.split("#[cfg(test)]").next().unwrap().lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n");
+    for bad in ["HKEY_LOCAL_MACHINE", "HKEY_CLASSES_ROOT", "HKEY_USERS", "explorer.exe", "Defender", "UserChoice", "Winlogon", "RegSetKeyValueW"] {
+        assert!(!prod.contains(bad), "integration.rs yasaklı ifade içeriyor: {bad}");
+    }
+    assert!(prod.contains("HKEY_CURRENT_USER"));
+    // Gerçek yola yazma yalnızca testkit dışı derlemede; testkit derlemesi test köküne yönlenir.
+    assert!(prod.contains("cfg!(feature = \"testkit\")"));
+    // Yalnızca Directory ve Drive sınıfları; dosya uzantısı anahtarı yok.
+    assert!(prod.contains("[\"Directory\", \"Drive\"]"));
+    // Etkinleştirme yalnızca onay penceresinden çağrılır.
+    let app = std::fs::read_to_string("src/app.rs").unwrap();
+    assert_eq!(app.matches("integration::enable(").count(), 1);
+    let ui = std::fs::read_to_string("src/ui.rs").unwrap();
+    assert_eq!(ui.matches("integration::enable(").count(), 0);
+}

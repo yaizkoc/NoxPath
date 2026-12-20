@@ -3,6 +3,7 @@ pub mod app;
 pub mod config;
 pub mod fsx;
 pub mod icons;
+pub mod integration;
 pub mod ops;
 pub mod preview;
 pub mod sys;
