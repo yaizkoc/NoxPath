@@ -1,0 +1,39 @@
+wait_idle
+shot {ROOT}\s_folder.png
+click @Liste
+wait 6
+shot {ROOT}\s_list.png
+click @Simgeler
+wait 8
+shot {ROOT}\s_icons.png
+click @Ayrıntılar
+wait 4
+click @Çift panel
+wait 8
+shot {ROOT}\s_dual.png
+click @Çift panel
+wait 4
+rclick @row:Alt
+sleep 400
+shot {ROOT}\s_ctx.png
+key Escape
+wait 4
+click @Önizleme paneli (F3)
+click @row:img.png
+wait 12
+shot {ROOT}\s_preview.png
+click @Önizleme paneli (F3)
+click @Ayarlar
+wait 6
+shot {ROOT}\s_settings.png
+click @Ayarlar
+click @side:Ana Sayfa
+wait_idle
+shot {ROOT}\s_home.png
+resize 760 460
+wait 8
+shot {ROOT}\s_home_small.png
+click @side:Bu Bilgisayar
+wait_idle
+shot {ROOT}\s_pc_small.png
+end

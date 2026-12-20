@@ -1,0 +1,5 @@
+wait_idle
+click @row:c.log
+key X ctrl
+wait 5
+end

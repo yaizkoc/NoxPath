@@ -1,0 +1,214 @@
+# Dosya işlemleri, bağlam menüleri, klavye kısayolları, sekmeler, gezinme. Yalnızca geçici klasörde çalışır.
+wait_idle
+expect loc {DIR}
+# --- Yeni klasör düğmesi + satır içi yeniden adlandırma ---
+click @Yeni klasör (Ctrl+Shift+N)
+wait_idle
+exists {DIR}\Yeni klasör
+expect rename Yeni klasör
+type Proje
+key Enter
+wait_idle
+exists {DIR}\Proje
+missing {DIR}\Yeni klasör
+expect rename
+# --- F2 ile yeniden adlandır, Esc ile iptal ---
+click @row:a.txt
+key F2
+wait 5
+expect rename a.txt
+key Escape
+wait 5
+expect rename
+exists {DIR}\a.txt
+key F2
+wait 5
+type z
+key Enter
+wait_idle
+exists {DIR}\z.txt
+missing {DIR}\a.txt
+# --- Ctrl+C / Ctrl+V aynı klasörde (çakışma: ad (2)) ---
+click @row:b.txt
+key C ctrl
+expect clipboard copy:1
+key V ctrl
+wait 5
+expect dialog conflict
+expect_visible @dlg:Her ikisini de tut true
+click @dlg:Her ikisini de tut
+wait_idle
+expect dialog none
+exists {DIR}\b (2).txt
+filetext {DIR}\b.txt|beta
+filetext {DIR}\b (2).txt|beta
+# --- Ctrl+X, klasöre gir, Ctrl+V; kaynak taşınır ---
+click @row:c.log
+key X ctrl
+expect clipboard cut:1
+dclick @row:Hedef
+wait_idle
+expect loc {DIR}\Hedef
+key V ctrl
+wait_idle
+exists {DIR}\Hedef\c.log
+missing {DIR}\c.log
+expect clipboard none
+# --- Geri / Yukarı / İleri düğmeleri ---
+click @Üst klasör (Alt+↑)
+wait_idle
+expect loc {DIR}
+click @Geri (Alt+←)
+wait_idle
+expect loc {DIR}\Hedef
+click @İleri (Alt+→)
+wait_idle
+expect loc {DIR}
+key ArrowLeft alt
+wait_idle
+expect loc {DIR}\Hedef
+key Backspace
+wait_idle
+expect loc {DIR}
+# --- Araç çubuğu Kopyala / Yapıştır düğmeleri ---
+click @row:img.png
+click @Kopyala (Ctrl+C)
+expect clipboard copy:1
+dclick @row:Bos
+wait_idle
+click @Yapıştır (Ctrl+V)
+wait_idle
+exists {DIR}\Bos\img.png
+click @Üst klasör (Alt+↑)
+wait_idle
+# --- Araç çubuğu Kes düğmesi + Yeniden adlandır düğmesi ---
+click @row:Alt
+click @Yeniden adlandır (F2)
+wait 5
+expect rename Alt
+key Escape
+wait 5
+# --- Bağlam menüsü (öğe) ---
+rclick @row:b (2).txt
+sleep 300
+expect_visible @menu:Kopyala true
+click @menu:Kopyala
+expect clipboard copy:1
+rclick @row:Hedef
+sleep 300
+click @menu:Buraya yapıştır
+wait_idle
+exists {DIR}\Hedef\b (2).txt
+# --- Bağlam menüsü (boş alan) ---
+rclick 700 650
+sleep 300
+expect_visible @menu:Yeni klasör true
+click @menu:Yeni klasör
+wait_idle
+exists {DIR}\Yeni klasör
+key Escape
+wait 5
+# --- Sürükle-bırak (aynı sürücü: taşı) ---
+click @row:img.png
+down @row:img.png
+move @row:Hedef
+up @row:Hedef
+wait_idle
+exists {DIR}\Hedef\img.png
+missing {DIR}\img.png
+# --- Ctrl+A / Esc ---
+key A ctrl
+wait 3
+expect_same nsel count
+key Escape
+wait 3
+expect nsel 0
+# --- Sekmeler ---
+click @Yeni sekme (Ctrl+T)
+wait_idle
+expect tabs 2
+expect activetab 1
+key T ctrl
+wait_idle
+expect tabs 3
+key W ctrl
+wait 5
+expect tabs 2
+mclick @tab:work
+wait 5
+expect tabs 1
+# --- Adres çubuğu ---
+click @addrend
+wait 3
+expect editing true
+type {ROOT}
+key Enter
+wait_idle
+expect loc {ROOT}
+key L ctrl
+wait 3
+expect editing true
+key Escape
+wait 3
+expect editing false
+click @crumb:fe_uitest
+wait 3
+dclick @row:work
+wait_idle
+expect loc {DIR}
+# --- Arama ---
+click @search
+type txt
+wait 5
+expect filter txt
+expect mode browse
+key Enter
+wait_idle
+expect mode search
+# --- Kenar çubuğu ve ana sayfa ---
+click @side:Bu Bilgisayar
+wait_idle
+expect loc computer
+click @side:Ana Sayfa
+wait_idle
+expect loc home
+expect_enabled @Üst klasör (Alt+↑) false
+# --- Çakışma / silme pencereleri (klasöre geri dön) ---
+key L ctrl
+wait 3
+type {DIR}
+key Enter
+wait_idle
+click @row:b.txt
+key C ctrl
+key V ctrl
+wait 5
+expect dialog conflict
+click @dlg:Atla
+wait_idle
+expect dialog none
+missing {DIR}\b (3).txt
+filetext {DIR}\b.txt|beta
+key V ctrl
+wait 5
+click @dlg:İptal
+wait 5
+expect dialog none
+missing {DIR}\b (3).txt
+# (Replace seçeneği birim testle doğrulanır; kullanıcı dosyasına dokunmamak için burada yok)
+# Delete: Vazgeç dosyayı korur, onay Geri Dönüşüm Kutusu'na yollar
+click @row:b (2).txt
+key Delete
+wait 5
+expect dialog delete
+click @dlg:Vazgeç
+wait 5
+expect dialog none
+exists {DIR}\b (2).txt
+key Delete
+wait 5
+click @dlg:Geri Dönüşüm Kutusu'na gönder
+wait_idle
+missing {DIR}\b (2).txt
+expect dialog none
+end

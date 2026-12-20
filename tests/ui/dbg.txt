@@ -1,0 +1,8 @@
+wait_idle
+click @Ekranı kapla
+wait 20
+shot {ROOT}\max.png
+click @Önceki boyut
+wait 10
+dump
+end

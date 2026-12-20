@@ -1,0 +1,6 @@
+wait_idle
+click @row:a.txt
+click @row:b.txt ctrl
+key C ctrl
+wait 5
+end

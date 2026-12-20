@@ -1,0 +1,25 @@
+[package]
+publish = false
+name = "fastexplorer"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts"] }
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "gif", "bmp"] }
+windows-sys = { version = "0.101.0", features = ["Win32_Storage_FileSystem", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_ProcessStatus", "Win32_System_Threading", "Win32_Foundation", "Win32_System_Time", "Win32_Graphics_Gdi", "Win32_System_Com", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_Registry", "Win32_Graphics_Dwm", "Win32_UI_Input_KeyboardAndMouse"] }
+
+[features]
+# Yalnızca test derlemeleri: olay enjeksiyonu ve test ortam değişkenleri. Normal release'te KAPALI.
+testkit = []
+
+[lib]
+name = "fastexplorer"
+path = "src/lib.rs"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "abort"
+strip = true

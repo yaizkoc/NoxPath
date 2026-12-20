@@ -1,0 +1,76 @@
+# Araç çubuğu, durumlar ve temel düğmeler. {DIR} çalıştırıcı tarafından geçici klasörle değiştirilir.
+wait_idle
+expect loc {DIR}
+expect count 7
+expect sidebar true
+click @Kenar çubuğu
+expect sidebar false
+click @Kenar çubuğu
+expect sidebar true
+# seçim yokken pasif düğmeler
+expect_enabled @Kes (Ctrl+X) false
+expect_enabled @Kopyala (Ctrl+C) false
+expect_enabled @Yapıştır (Ctrl+V) false
+expect_enabled @Yeniden adlandır (F2) false
+expect_enabled @Yeni klasör (Ctrl+Shift+N) true
+expect_enabled @Geri (Alt+←) false
+expect_enabled @İleri (Alt+→) false
+expect_enabled @Üst klasör (Alt+↑) true
+# seçim
+click @row:a.txt
+expect sel a.txt
+expect_enabled @Kes (Ctrl+X) true
+expect_enabled @Kopyala (Ctrl+C) true
+expect_enabled @Yeniden adlandır (F2) true
+expect_enabled @Yapıştır (Ctrl+V) false
+# ctrl ile çoklu seçim, shift ile aralık
+click @row:b.txt ctrl
+expect nsel 2
+expect_enabled @Yeniden adlandır (F2) false
+click @row:Alt
+click @row:b.txt shift
+expect nsel 5
+# görünüm düğmeleri
+click @Liste
+expect view list
+click @Simgeler
+expect view icons
+click @Ayrıntılar
+expect view details
+# çift panel
+click @Çift panel
+wait 5
+expect dual true
+click @Çift panel
+wait 5
+expect dual false
+# önizleme
+click @Önizleme paneli
+expect preview true
+click @Önizleme paneli
+expect preview false
+# gizli dosyalar
+expect hidden false
+click @Gizli
+wait_idle
+expect hidden true
+expect count 8
+click @Gizli
+wait_idle
+expect count 7
+# sıralama başlıkları
+click @hdr:Boyut
+expect sort size:asc
+click @hdr:Boyut
+expect sort size:desc
+click @hdr:Tür
+expect sort kind:asc
+click @hdr:Değiştirilme
+expect sort date:asc
+click @hdr:Ad
+expect sort name:asc
+click @hdr:Ad
+expect sort name:desc
+click @hdr:Ad
+expect sort name:asc
+end

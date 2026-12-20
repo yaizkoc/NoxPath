@@ -1,0 +1,10 @@
+wait_idle
+dclick @row:Hedef
+wait_idle
+key V ctrl
+wait_idle
+exists {DIR}\Hedef\a.txt
+exists {DIR}\Hedef\Alt\inner.txt
+exists {DIR}\a.txt
+filetext {DIR}\Hedef\a.txt|alfa
+end

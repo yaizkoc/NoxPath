@@ -1,0 +1,233 @@
+# Kapsanmayan düğmeler: kenar çubuğu, ana sayfa, menü öğeleri, kısayollar, görünümler, favoriler, küçük pencere.
+wait_idle
+# --- Kısayollar ---
+key F3
+expect preview true
+key F3
+expect preview false
+key F5
+wait_idle
+expect loc {DIR}
+key T ctrl
+wait_idle
+expect tabs 2
+click @tabx:work
+wait 5
+expect tabs 1
+key F ctrl
+wait 5
+type img
+wait 5
+expect filter img
+expect count 1
+# filtreyi temizle: arama kutusunu boşalt
+key A ctrl
+key Backspace
+wait 5
+expect filter
+expect count 7
+# --- Klavye ile gezinme ---
+click @row:Alt
+key ArrowDown
+expect sel Bos
+key ArrowDown
+expect sel Hedef
+key ArrowUp
+expect sel Bos
+key End
+expect sel img.png
+key Home
+expect sel Alt
+key Enter
+wait_idle
+expect loc {DIR}\Alt
+key Backspace
+wait_idle
+expect loc {DIR}
+# --- Bağlam menüsü: tüm öğe menüsü girdileri ---
+rclick @row:Alt
+sleep 300
+expect_visible @menu:Aç true
+expect_visible @menu:Yeni sekmede aç true
+expect_visible @menu:Kes true
+expect_visible @menu:Kopyala true
+expect_visible @menu:Buraya yapıştır true
+expect_visible @menu:Yeniden adlandır true
+expect_visible @menu:Yolu kopyala true
+expect_visible @menu:Favorilere ekle true
+expect_visible @menu:Yeni klasör true
+click @menu:Yeni sekmede aç
+wait_idle
+expect tabs 2
+expect loc {DIR}\Alt
+key W ctrl
+wait 5
+rclick @row:a.txt
+sleep 300
+click @menu:Yolu kopyala
+expect toast Yol panoya kopyalandı
+rclick @row:a.txt
+sleep 300
+click @menu:Kes
+expect clipboard cut:1
+rclick @row:a.txt
+sleep 300
+click @menu:Yeniden adlandır
+wait 5
+expect rename a.txt
+key Escape
+wait 5
+rclick @row:a.txt
+sleep 300
+click @menu:Aç
+wait 15
+expect lastopen {DIR}\a.txt
+# --- Boş alan menüsü ---
+rclick 700 650
+sleep 300
+expect_visible @menu:Yenile true
+expect_visible @menu:Yapıştır true
+expect_visible @menu:Tümünü seç true
+expect_visible @menu:Yeni sekmede aç true
+click @menu:Tümünü seç
+wait 3
+expect_same nsel count
+click 700 650
+wait 3
+expect nsel 0
+rclick 700 650
+sleep 300
+click @menu:Yenile
+wait_idle
+# --- Favoriler (sağ tık menüsü) ---
+rclick @row:Alt
+sleep 300
+click @menu:Favorilere ekle
+wait 5
+expect favs 1
+expect_visible @side:Alt true
+rclick @side:Alt
+sleep 300
+click @menu:Favorilerden kaldır
+wait 5
+expect favs 0
+# --- Simgeler görünümü etkileşimi ---
+click @Simgeler
+wait 5
+click @row:b.txt
+expect sel b.txt
+key ArrowRight
+expect sel c.log
+dclick @row:Alt
+wait_idle
+expect loc {DIR}\Alt
+key Backspace
+wait_idle
+# --- Liste görünümü ---
+click @Liste
+wait 5
+click @row:img.png
+expect sel img.png
+click @Ayrıntılar
+wait 5
+# --- Önizleme paneli seçimle ---
+click @Önizleme paneli
+click @row:img.png
+wait 30
+expect preview true
+click @Önizleme paneli
+# --- Sidebar ---
+click @side:Belgeler
+wait_idle
+expect_has loc Belgeler
+click @side:Ana Sayfa
+wait_idle
+expect loc home
+click @chev:C:\
+sleep 1200
+expect treeopen 1
+click @chev:C:\
+wait 5
+expect treeopen 0
+click @side:Bu Bilgisayar
+wait_idle
+expect loc computer
+click @card:C:\
+wait_idle
+expect loc C:\
+click @Geri (Alt+←)
+wait_idle
+expect loc computer
+click @side:Ana Sayfa
+wait_idle
+click @card:Belgeler
+wait_idle
+expect_has loc Belgeler
+# --- Küçük pencere: düğmeler pencerenin içinde kalıyor mu? ---
+resize 780 480
+wait 10
+expect_visible @Kenar çubuğu true
+expect_visible @Yeni klasör (Ctrl+Shift+N) true
+expect_visible @Kes (Ctrl+X) true
+expect_visible @Kopyala (Ctrl+C) true
+expect_visible @Yapıştır (Ctrl+V) true
+expect_visible @Yeniden adlandır (F2) true
+expect_visible @Ayrıntılar true
+expect_visible @Liste true
+expect_visible @Simgeler true
+expect_visible @Gizli false
+expect_visible @Çift panel true
+expect_visible @Önizleme paneli true
+expect_visible @Geri (Alt+←) true
+expect_visible @Yenile (F5) true
+expect_visible @search true
+shot {ROOT}\small.png
+click @Çift panel
+wait 10
+expect_visible @Seçimi karşı panele taşı false
+shot {ROOT}\small_dual.png
+# --- Ayarlar penceresi ---
+resize 1280 780
+wait 8
+click @Ayarlar
+wait 5
+expect settings true
+expect_visible @set:Açık true
+click @set:Açık
+wait 8
+expect theme light/light
+shot {ROOT}\light.png
+click @set:Sistem
+wait 8
+click @set:Koyu
+wait 8
+expect theme dark/dark
+click @set:Büyük
+wait 3
+expect iconscale 2
+click @set:Ana sayfada son kullanılanları gizle
+wait 3
+expect hiderecents true
+click @set:Resimler için küçük önizleme göster
+wait 3
+click @set:Resimler için küçük önizleme göster
+wait 3
+click @Ayarlar
+wait 5
+expect settings false
+filehas {ROOT}\cfg\settings.txt|theme=dark
+filehas {ROOT}\cfg\settings.txt|hide_recents=true
+filehas {ROOT}\cfg\settings.txt|icon_scale=2
+filehas {ROOT}\cfg\settings.txt|thumbnails=true
+# --- Dış değişiklik algılama (başka uygulama dosya ekler) ---
+key L ctrl
+wait 3
+type {DIR}
+key Enter
+wait_idle
+sleep 800
+touch {DIR}\disaridan.txt
+sleep 1500
+wait 5
+expect_visible @row:disaridan.txt true
+end

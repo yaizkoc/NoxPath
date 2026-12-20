@@ -1,0 +1,32 @@
+wait_idle
+resize 1024 640
+wait 8
+click @Simgeler
+click @Ayarlar
+wait 4
+click @set:Büyük
+click @Ayarlar
+wait 10
+shot {ROOT}\m_icons_large.png
+click @Çift panel
+wait 10
+shot {ROOT}\m_dual_1024.png
+click @Çift panel
+click @Ayarlar
+click @set:Açık
+click @Ayarlar
+wait 10
+click @Ayrıntılar
+wait 6
+rclick @row:a.txt
+sleep 400
+shot {ROOT}\m_light_ctx.png
+key Escape
+wait 4
+resize 760 460
+wait 10
+shot {ROOT}\m_760_light.png
+click @Ayarlar
+wait 8
+shot {ROOT}\m_760_settings.png
+end

@@ -1,0 +1,18 @@
+wait_idle
+click @row:big.bin
+key C ctrl
+dclick @row:Hedef
+wait_idle
+key V ctrl
+sleep 500
+expect_has job Kopyalanıyor
+shot {ROOT}\progress.png
+click @İşlemi duraklat
+sleep 600
+shot {ROOT}\paused.png
+click @İşleme devam et
+wait_idle
+expect job none
+exists {DIR}\Hedef\big.bin
+exists {DIR}\big.bin
+end
