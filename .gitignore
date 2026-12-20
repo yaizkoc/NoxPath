@@ -1,2 +1,5 @@
 target/
 *.log
+dist/*.exe
+dist/SHA256SUMS.txt
+installer/target/

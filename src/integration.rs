@@ -204,6 +204,13 @@ pub fn disable(root: &Root) -> Result<(), String> {
     Ok(())
 }
 
+/// Kaldırıcı için: yalnızca kayıtlı komut BU exe'yi gösteriyorsa geri alır (örn. geliştirme klasöründeki
+/// başka bir exe'ye bağlı kurulumlara dokunmaz). `Ok(true)` = geri alındı.
+pub fn restore_if_ours(root: &Root, exe: &Path) -> Result<bool, String> {
+    let ours = get_str(&format!("{}\\command", verb_key(root, CLASSES[0])), None).is_some_and(|c| c.starts_with(&format!("\"{}\"", exe.display())));
+    if ours { disable(root).map(|_| true) } else { Ok(false) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -295,6 +302,18 @@ mod tests {
         disable(&r).unwrap();
         assert!(key_exists(&format!("{}\\CLSID\\{PC_CLSID}\\shell\\Baska", r.classes)));
         assert!(!key_exists(&pc_verb_key(&r)));
+    }
+
+    #[test]
+    fn restore_if_ours_only_touches_matching_exe() {
+        let (r, _g) = root("h");
+        let e = exe();
+        enable(&r, &e).unwrap();
+        assert_eq!(restore_if_ours(&r, Path::new("C:\\baska\\yer.exe")), Ok(false));
+        assert_eq!(status(&r, &e), Status::On);
+        assert_eq!(restore_if_ours(&r, &e), Ok(true));
+        assert_eq!(status(&r, &e), Status::Off);
+        assert_eq!(restore_if_ours(&r, &e), Ok(false));
     }
 
     #[test]

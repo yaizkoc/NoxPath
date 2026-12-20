@@ -12,6 +12,12 @@ fn main() -> eframe::Result {
             let _ = std::fs::write(dir.join("crash.log"), format!("{info}\n{}", std::backtrace::Backtrace::force_capture()));
         }
     }));
+    // Kaldırıcı çağrısı: arayüz açmadan, yalnızca bu exe'ye ait entegrasyonu geri alır.
+    if std::env::args_os().any(|a| a == "--restore-integration") {
+        let exe = std::env::current_exe().unwrap_or_default();
+        let _ = fastexplorer::integration::restore_if_ours(&fastexplorer::integration::Root::live(), &exe);
+        return Ok(());
+    }
     let start = Instant::now();
     let probe = Probe::from_env(start);
     // Komut satırı: FastExplorer.exe [klasör|dosya]... (tırnak kalıntıları temizlenir)
@@ -38,7 +44,14 @@ fn main() -> eframe::Result {
         renderer: eframe::Renderer::Glow,
         ..Default::default()
     };
-    eframe::run_native("FastExplorer", opts, Box::new(move |cc| Ok(Box::new(App::new(cc, probe, args)))))
+    let r = eframe::run_native("FastExplorer", opts, Box::new(move |cc| Ok(Box::new(App::new(cc, probe, args)))));
+    if let Err(e) = &r {
+        // GUI alt sistemi olduğundan hata aksi halde sessiz kalırdı (ör. OpenGL 2.0+ sürücüsü yok).
+        let msg: Vec<u16> = format!("FastExplorer başlatılamadı.\n\n{e}\n\nGrafik sürücünüzün OpenGL desteğini kontrol edin.\0").encode_utf16().collect();
+        let title: Vec<u16> = "FastExplorer\0".encode_utf16().collect();
+        unsafe { windows_sys::Win32::UI::WindowsAndMessaging::MessageBoxW(std::ptr::null_mut(), msg.as_ptr(), title.as_ptr(), 0x10) };
+    }
+    r
 }
 
 /// Pencere simgesi (görev çubuğu ve Alt+Tab için çalışma zamanı kopyası; EXE kaynağındaki ICO ile aynı çizim).
