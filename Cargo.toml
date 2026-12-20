@@ -3,6 +3,9 @@ publish = false
 name = "fastexplorer"
 version = "1.0.0"
 edition = "2024"
+license = "MIT"
+description = "FastExplorer: GPU-accelerated, secure file manager for Windows"
+readme = "README.md"
 
 [dependencies]
 eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts"] }
