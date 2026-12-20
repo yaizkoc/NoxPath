@@ -1,13 +1,17 @@
-# NoxPath v1.0.0 — Release notes / Sürüm notları
+# NoxPath v1.0.0-beta.1 (pre-release) — Release notes / Sürüm notları
 
 ## Downloads and SHA-256 / İndirmeler ve SHA-256
 
 | File | Size (bytes) | SHA-256 |
 |---|---|---|
-| NoxPath-Setup.exe | 8077312 | `c80c0fdf0cea54390deab8d981237cc02cb23d3fb07fe10af10f8b6a14e46b66` |
-| NoxPath-Portable.exe | 7710208 | `89d72feba41a1b6953456213d3123900d50dbd2a4723d8d806d969b76502a42b` |
+| NoxPath-Setup.exe | 8077312 | `a1a4334f7a5fb28ad38452c5b1877b92af9f0d5b1e88c23de5776f735dd04b50` |
+| NoxPath-Portable.exe | 7710208 | `79155877c400f2f062fa1bbbd0e97ac1ff28bc7e578b7a3dc7d28751374918fc` |
 
 Verify / Doğrulama: `Get-FileHash .\NoxPath-Setup.exe -Algorithm SHA256`
+
+## Renamed from FastExplorer / FastExplorer'dan yeniden adlandırıldı
+
+This project was called FastExplorer during development. Existing settings are copied on first start and an old default-folder-manager registration can be moved after confirmation (see README). / Proje geliştirme sırasında FastExplorer adını taşıyordu. Mevcut ayarlar ilk açılışta kopyalanır; eski varsayılan klasör yöneticisi kaydı onayla taşınabilir (README'ye bakın).
 
 ## Renamed from FastExplorer / FastExplorer'dan yeniden adlandırıldı
 

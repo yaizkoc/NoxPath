@@ -14,8 +14,8 @@ BEGIN
     BEGIN
       VALUE "ProductName", "NoxPath"
       VALUE "FileDescription", "NoxPath dosya yöneticisi"
-      VALUE "FileVersion", "1.0.0"
-      VALUE "ProductVersion", "1.0.0"
+      VALUE "FileVersion", "1.0.0-beta.1"
+      VALUE "ProductVersion", "1.0.0-beta.1"
       VALUE "InternalName", "noxpath"
       VALUE "OriginalFilename", "noxpath.exe"
     END

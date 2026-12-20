@@ -4,7 +4,7 @@
 
 | Version | Supported |
 |---|---|
-| 1.0.x | yes / evet |
+| 1.0.0-beta.x | best effort / elden geldiğince |
 
 ## Reporting a vulnerability / Açık bildirme
 

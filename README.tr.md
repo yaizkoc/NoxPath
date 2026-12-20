@@ -4,7 +4,7 @@ Türkçe · [English](README.md)
 
 Windows için Rust ile yazılmış, GPU hızlandırmalı, özgün ve hızlı bir dosya yöneticisi. Electron veya WebView kullanmaz: arayüz [egui](https://github.com/emilk/egui) ile OpenGL (glow) üzerinde çizilir; sanallaştırılmış listeler ve arka plan sıralaması sayesinde büyük klasörler akıcı kalır.
 
-> **Durum: v1.0.0.** İkili dosyalar **dijital olarak imzalı değildir** ve **Windows 10 uyumluluğu doğrulanmamıştır** ([Bilinen sınırlamalar](#bilinen-sınırlamalar)).
+> **Durum: v1.0.0-beta.1 (ön sürüm).** İkili dosyalar **dijital olarak imzalı değildir** ve **Windows 10 uyumluluğu doğrulanmamıştır** ([Bilinen sınırlamalar](#bilinen-sınırlamalar)).
 
 ## Özellikler
 

@@ -9,7 +9,7 @@ use windows_sys::Win32::System::Com::*;
 use windows_sys::Win32::System::Registry::*;
 use windows_sys::Win32::UI::WindowsAndMessaging::MessageBoxW;
 
-const VERSION: &str = "1.0.0";
+const VERSION: &str = "1.0.0-beta.1";
 const APP_EXE: &str = "NoxPath.exe";
 const UNINSTALL_EXE: &str = "Uninstall.exe";
 const LEGACY_UNINST_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\FastExplorer";

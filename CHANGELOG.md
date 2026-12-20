@@ -2,9 +2,9 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](https://semver.org/).
 
-## [1.0.0] - 2026-12-20
+## [1.0.0-beta.1] - 2026-12-20
 
-First public release.
+First public pre-release (beta).
 
 ### Added
 - GPU-accelerated file manager (Rust, egui / glow): tabs, dual pane, Details / List / Icons views, thumbnails, preview and details panel, unified navigation bar, expandable sidebar tree, drive capacity gauges.

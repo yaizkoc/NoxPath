@@ -4,7 +4,7 @@
 
 A fast, GPU-accelerated, original file manager for Windows, written in Rust. It does not use Electron or a WebView: the UI is drawn with [egui](https://github.com/emilk/egui) on OpenGL (glow), and large folders stay responsive thanks to virtualized lists and background sorting.
 
-> **Status: v1.0.0.** The binaries are **not digitally signed** and **Windows 10 compatibility has not been verified** (see [Known limitations](#known-limitations)).
+> **Status: v1.0.0-beta.1 (pre-release).** The binaries are **not digitally signed** and **Windows 10 compatibility has not been verified** (see [Known limitations](#known-limitations)).
 
 ## Features
 
