@@ -3,3 +3,4 @@ target/
 dist/*.exe
 dist/SHA256SUMS.txt
 installer/target/
+/sel_band_*.png
