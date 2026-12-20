@@ -22,7 +22,7 @@ fn main() -> eframe::Result {
             // `"C:\"` komut satırında `C:"` olarak ayrışır; "C:" geçerli dizin demektir, kök yapılır.
             PathBuf::from(if s.len() == 2 && s.ends_with(':') { format!("{s}\\") } else { s })
         })
-        .filter(|p| !p.as_os_str().is_empty() && !p.to_string_lossy().starts_with("--"))
+        .filter(|p| !p.as_os_str().is_empty() && (p.as_os_str() == "--computer" || !p.to_string_lossy().starts_with("--")))
         .collect();
     // Cam efekti: pencere saydam oluşturulmalı; yalnızca ayar açık ve Windows 11 (22621+) ise.
     let glass = fastexplorer::config::Settings::load().glass && fastexplorer::winapi::mica_supported();
@@ -32,10 +32,18 @@ fn main() -> eframe::Result {
             .with_inner_size([1280.0, 780.0])
             .with_min_inner_size([760.0, 460.0])
             .with_title("FastExplorer")
+            .with_icon(app_icon())
             .with_decorations(false) // kendi başlık çubuğumuzu çiziyoruz
             .with_transparent(glass),
         renderer: eframe::Renderer::Glow,
         ..Default::default()
     };
     eframe::run_native("FastExplorer", opts, Box::new(move |cc| Ok(Box::new(App::new(cc, probe, args)))))
+}
+
+/// Pencere simgesi (görev çubuğu ve Alt+Tab için çalışma zamanı kopyası; EXE kaynağındaki ICO ile aynı çizim).
+fn app_icon() -> std::sync::Arc<eframe::egui::IconData> {
+    let img = image::load_from_memory(include_bytes!("../assets/icon256.png")).map(|i| i.to_rgba8()).unwrap_or_else(|_| image::RgbaImage::new(1, 1));
+    let (width, height) = img.dimensions();
+    std::sync::Arc::new(eframe::egui::IconData { rgba: img.into_raw(), width, height })
 }

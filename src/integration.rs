@@ -10,6 +10,8 @@ use windows_sys::Win32::System::Registry::*;
 const VERB: &str = "FastExplorer";
 const CLASSES: [&str; 2] = ["Directory", "Drive"];
 /// Yedekte "bu değer yoktu" işareti.
+/// "Bu Bilgisayar" kabuk klasörü. Yalnızca kendi statik fiilimiz eklenir; çift tıklama davranışı değiştirilmez.
+const PC_CLSID: &str = "{20D04FE0-3AEA-1069-A2D8-08002B30309D}";
 const NONE: &str = "\u{1}none";
 
 /// Kayıt defteri kökleri. Üretimde gerçek yollar; test derlemesi ve birim testleri geçici yollar kullanır.
@@ -110,19 +112,26 @@ fn verb_key(root: &Root, cls: &str) -> String {
 fn command_for(exe: &Path) -> String {
     format!("\"{}\" \"%1\"", exe.display())
 }
+fn pc_verb_key(root: &Root) -> String {
+    format!("{}\\CLSID\\{PC_CLSID}\\shell\\{VERB}", root.classes)
+}
+fn pc_command_for(exe: &Path) -> String {
+    format!("\"{}\" --computer", exe.display())
+}
 
 pub fn status(root: &Root, exe: &Path) -> Status {
     let have_backup = key_exists(&root.backup);
     let verbs: Vec<Option<String>> = CLASSES.iter().map(|c| get_str(&format!("{}\\command", verb_key(root, c)), None)).collect();
     let defaults_ok = CLASSES.iter().all(|c| get_str(&shell_key(root, c), None).as_deref() == Some(VERB));
-    if !have_backup && verbs.iter().all(|v| v.is_none()) {
+    let pc = get_str(&format!("{}\\command", pc_verb_key(root)), None);
+    if !have_backup && verbs.iter().all(|v| v.is_none()) && pc.is_none() {
         return Status::Off;
     }
-    if !have_backup || verbs.iter().any(|v| v.is_none()) || !defaults_ok {
+    if !have_backup || verbs.iter().any(|v| v.is_none()) || pc.is_none() || !defaults_ok {
         return Status::Partial;
     }
     let want = command_for(exe);
-    if verbs.iter().all(|v| v.as_deref() == Some(want.as_str())) { Status::On } else { Status::Stale }
+    if verbs.iter().all(|v| v.as_deref() == Some(want.as_str())) && pc.as_deref() == Some(pc_command_for(exe).as_str()) { Status::On } else { Status::Stale }
 }
 
 /// Etkinleştirir. Kullanıcı onayı çağıran tarafta alınır; burada hiçbir soru sorulmaz.
@@ -132,7 +141,7 @@ pub fn enable(root: &Root, exe: &Path) -> Result<(), String> {
     }
     let st = status(root, exe);
     // Bize ait olmayan aynı adlı fiil varsa (yedek yok) dokunma.
-    if !key_exists(&root.backup) && CLASSES.iter().any(|c| key_exists(&verb_key(root, c))) {
+    if !key_exists(&root.backup) && (key_exists(&pc_verb_key(root)) || CLASSES.iter().any(|c| key_exists(&verb_key(root, c)))) {
         return Err("aynı adlı başka bir kayıt var; üzerine yazılmadı".into());
     }
     // 1) Yedek (yalnızca ilk kurulumda; yeniden etkinleştirmede özgün yedek korunur).
@@ -151,6 +160,10 @@ pub fn enable(root: &Root, exe: &Path) -> Result<(), String> {
             set_str(&format!("{vk}\\command"), None, &command_for(exe))?;
             set_str(&shell_key(root, c), None, VERB)?;
         }
+        let pk = pc_verb_key(root);
+        set_str(&pk, None, "FastExplorer ile aç")?;
+        set_str(&pk, Some("Icon"), &format!("\"{}\",0", exe.display()))?;
+        set_str(&format!("{pk}\\command"), None, &pc_command_for(exe))?;
         Ok(())
     })();
     if let Err(e) = res {
@@ -167,7 +180,7 @@ pub fn enable(root: &Root, exe: &Path) -> Result<(), String> {
 /// Tamamen geri alır: önceki varsayılan fiili geri yazar, kendi fiil anahtarlarımızı ve yedeği siler.
 pub fn disable(root: &Root) -> Result<(), String> {
     if !key_exists(&root.backup) {
-        let ours = CLASSES.iter().any(|c| key_exists(&verb_key(root, c)));
+        let ours = key_exists(&pc_verb_key(root)) || CLASSES.iter().any(|c| key_exists(&verb_key(root, c)));
         return if ours { Err("yedek bulunamadı; kayıtlar bize ait görünmediği için silinmedi".into()) } else { Ok(()) };
     }
     for c in CLASSES {
@@ -180,6 +193,12 @@ pub fn disable(root: &Root) -> Result<(), String> {
             }
         }
         del_tree(&verb_key(root, c));
+    }
+    del_tree(&pc_verb_key(root));
+    // Bu fiil için oluşmuş olabilecek boş üst anahtarları temizle; içinde başka şey varsa silme başarısız olur ve kalır.
+    for p in [format!("{}\\CLSID\\{PC_CLSID}\\shell", root.classes), format!("{}\\CLSID\\{PC_CLSID}", root.classes)] {
+        let w = wide(&p);
+        unsafe { RegDeleteKeyW(HKEY_CURRENT_USER, w.as_ptr()) };
     }
     del_tree(&root.backup);
     Ok(())
@@ -217,9 +236,12 @@ mod tests {
             assert_eq!(get_str(&shell_key(&r, c), None).as_deref(), Some(VERB));
             assert_eq!(get_str(&format!("{}\\command", verb_key(&r, c)), None), Some(command_for(&e)));
         }
+        assert_eq!(get_str(&format!("{}\\command", pc_verb_key(&r)), None), Some(pc_command_for(&e)));
         enable(&r, &e).unwrap(); // idempotent
         disable(&r).unwrap();
         assert_eq!(status(&r, &e), Status::Off);
+        assert!(!key_exists(&pc_verb_key(&r)));
+        assert!(!key_exists(&format!("{}\\CLSID\\{PC_CLSID}", r.classes)), "boş üst anahtar kalmamalı");
         for c in CLASSES {
             assert_eq!(get_str(&shell_key(&r, c), None), None);
             assert!(!key_exists(&verb_key(&r, c)));
@@ -261,6 +283,18 @@ mod tests {
         assert!(enable(&r, &e).is_err());
         assert!(disable(&r).is_err());
         assert_eq!(get_str(&format!("{}\\command", verb_key(&r, "Directory")), None).as_deref(), Some("foreign.exe"));
+    }
+
+    #[test]
+    fn existing_pc_class_content_survives_disable() {
+        let (r, _g) = root("g");
+        let e = exe();
+        // Kullanıcının/Windows'un kendi alt anahtarı varsa üst anahtarlar silinmez.
+        set_str(&format!("{}\\CLSID\\{PC_CLSID}\\shell\\Baska\\command", r.classes), None, "x.exe").unwrap();
+        enable(&r, &e).unwrap();
+        disable(&r).unwrap();
+        assert!(key_exists(&format!("{}\\CLSID\\{PC_CLSID}\\shell\\Baska", r.classes)));
+        assert!(!key_exists(&pc_verb_key(&r)));
     }
 
     #[test]

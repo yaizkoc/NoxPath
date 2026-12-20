@@ -12,9 +12,14 @@ Yalnızca `HKEY_CURRENT_USER\Software\Classes` altına yazılır (yönetici izni
 | `…\Directory\shell\FastExplorer\command` | `"<exe>" "%1"` |
 | `…\Drive\shell\FastExplorer` ve `\command` | aynı |
 | `…\Directory\shell` ve `…\Drive\shell` | `(Default)` = `FastExplorer` (varsayılan fiil) |
+| `…\CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\shell\FastExplorer` ve `\command` | "Bu Bilgisayar" için statik fiil; komut: `"<exe>" --computer` |
 | `HKCU\Software\FastExplorer\Integration` | önceki varsayılan fiillerin yedeği |
 
 Sonuç: klasörleri veya diskleri kabuk üzerinden açan uygulamalar (Çalıştır penceresi, "klasörü aç" düğmeleri, başka programların "dizini göster" komutları) FastExplorer'ı başlatır. Klasörlere sağ tıkta ayrıca "FastExplorer ile aç" girdisi görünür; Windows 11'de bu girdi "Daha fazla seçenek göster" menüsündedir.
+
+## "Bu Bilgisayar" kısayolu (araştırma sonucu)
+
+Masaüstündeki veya Başlat'taki "Bu Bilgisayar" bir kabuk ad alanı öğesidir (CLSID `{20D04FE0-…}`); çift tıklama Explorer'ın kendi kabuk gezintisini açar. Bu eylemi yeniden yönlendiren belgelenmiş bir kayıt defteri yöntemi bulunamadı. Doğrulanabilen tek belgelenmiş yol, bu CLSID'e kullanıcı kapsamında statik bir fiil (`shell\<fiil>\command`) eklemektir (kabuk fiilleri için Microsoft'un statik fiil kayıt mekanizması). Bu yüzden yalnızca sağ tık menüsüne "FastExplorer ile aç" eklenir. Çift tıklamayı Explorer'dan alan yöntemler (Explorer pencerelerini yakalayıp kapatan betikler, `CLSID` varsayılanını ezmek) desteklenmediği ve güvenilirliği doğrulanamadığı için uygulanmadı. `FastExplorer.exe --computer` doğrudan "Bu Bilgisayar" sayfasını açar; kullanıcı isterse kendi kısayolunu bu komutla oluşturabilir.
 
 ## Dokunulmayanlar
 
@@ -39,7 +44,7 @@ Elle geri alma (uygulama açılamıyorsa): `HKCU\Software\Classes\Directory\shel
 
 ## Komut satırı
 
-`FastExplorer.exe <klasör|disk>...` desteklenir. Tırnak kalıntıları temizlenir; `"C:\"` komut satırında `C:"` olarak ayrıştığından `C:` kök dizine (`C:\`) çevrilir.
+`FastExplorer.exe <klasör|disk>...` ve `--computer` (Bu Bilgisayar sayfası) desteklenir. Tırnak kalıntıları temizlenir; `"C:\"` komut satırında `C:"` olarak ayrıştığından `C:` kök dizine (`C:\`) çevrilir.
 
 ## Test
 
@@ -47,3 +52,7 @@ Elle geri alma (uygulama açılamıyorsa): `HKCU\Software\Classes\Directory\shel
 - `testkit` derlemesi gerçek `Software\Classes` yoluna asla yazmaz (`Root::live()` geçici köke yönlenir); `tests/ui/integ.txt` onay penceresi akışını (vazgeç, etkinleştir, kapat) bu kökte sınar.
 - `tests/safety.rs`: entegrasyon kodunda yalnızca `HKEY_CURRENT_USER`, yalnızca `Directory`/`Drive` sınıfları ve `enable` çağrısının tek yerde (onay penceresi) bulunması zorunlu.
 - Gerçek kullanıcı kayıt defterinde etkinleştirme bu sürümde otomatik denenmedi; kullanıcı onayı gerektirir.
+
+## Uygulama ikonu
+
+`tools/make_icon.py` mat siyah zeminde gümüş klasör ve F monogramı çizer; `assets/fastexplorer.ico` (16, 32, 48, 64, 128, 256 px) `build.rs` ile EXE kaynağına (ID 1) gömülür. Pencere simgesi (görev çubuğu, Alt+Tab) ayrıca `assets/icon256.png` ile çalışma zamanında ayarlanır.

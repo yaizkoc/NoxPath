@@ -1480,7 +1480,7 @@ impl App {
                         crate::integration::Status::Off => "Klasör ve diskleri FastExplorer ile açar; kapatınca tamamen geri alınır",
                         crate::integration::Status::On => "Etkin; kapatınca önceki durum geri yüklenir",
                         crate::integration::Status::Stale => "Uygulama yolu değişmiş; kapatıp yeniden etkinleştirin",
-                        crate::integration::Status::Partial => "Yarım kalmış kayıt; kapatarak temizleyin",
+                        crate::integration::Status::Partial => "Eksik kayıt; kapatıp yeniden etkinleştirin",
                     };
                     toggle_row(ui, "Varsayılan klasör yöneticisi", sub, &mut integ_on, true);
                 });

@@ -657,6 +657,10 @@ impl App {
         }
         let mut tabs: Vec<Tab> = vec![];
         for a in &args {
+            if a.as_os_str() == "--computer" {
+                tabs.push(Tab::new(ctx, Loc::Computer, settings.show_hidden));
+                continue;
+            }
             let p = std::path::absolute(a).unwrap_or_else(|_| a.clone());
             if p.is_dir() {
                 tabs.push(Tab::new(ctx, Loc::Path(p), settings.show_hidden));
@@ -1044,6 +1048,7 @@ impl App {
                 ui.add_space(4.0);
                 for t in [
                     "Yalnızca bu kullanıcı için yazılır; yönetici izni gerekmez.",
+                    "Masaüstündeki/Başlat'taki \"Bu Bilgisayar\" için sağ tık menüsüne \"FastExplorer ile aç\" eklenir; çift tıklama Explorer'da kalır.",
                     "Dosya türü ilişkileri, Explorer ve Defender değişmez.",
                     "Win+E ve Explorer'ın kendi pencereleri Explorer'da kalır.",
                     "Ayarlardan kapatınca önceki durum tamamen geri yüklenir.",
