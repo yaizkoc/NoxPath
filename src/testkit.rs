@@ -380,3 +380,28 @@ impl Kit {
         self.micro.push_back(Micro::SetMods(m));
     }
 }
+
+/// Gerçek fare/klavye E2E testleri için: `FE_HOT_OUT` verilmişse öğe dikdörtgenleri (mantıksal nokta) o dosyaya yazılır.
+/// Betik sürücüsünün aksine gerçek girdi olayları atılmaz.
+pub fn dump_hot(ctx: &egui::Context) {
+    thread_local! {
+        static PREV: RefCell<String> = const { RefCell::new(String::new()) };
+    }
+    let Some(p) = std::env::var_os("FE_HOT_OUT") else { return };
+    ON.store(true, Ordering::Relaxed);
+    let snap = CUR.with(|c| std::mem::take(&mut *c.borrow_mut()));
+    if snap.is_empty() {
+        return;
+    }
+    let mut lines: Vec<String> = snap.iter().map(|(k, (r, _))| format!("{k}\t{}\t{}\t{}\t{}", r.min.x, r.min.y, r.max.x, r.max.y)).collect();
+    let s = ctx.content_rect();
+    lines.push(format!("_screen\t{}\t{}\t{}\t{}", s.min.x, s.min.y, s.max.x, s.max.y));
+    lines.sort();
+    let text = lines.join("\n");
+    PREV.with(|prev| {
+        if *prev.borrow() != text {
+            let _ = std::fs::write(&p, &text);
+            *prev.borrow_mut() = text;
+        }
+    });
+}

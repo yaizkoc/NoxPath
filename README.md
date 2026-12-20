@@ -13,6 +13,8 @@ A fast, GPU-accelerated, original file manager for Windows, written in Rust. It 
 - Sidebar with quick access folders, favorites, drives (with free space) and an expandable tree.
 - Preview and details panel for the selected item.
 - Windows clipboard compatibility: copy, cut and paste files to and from Explorer and other applications.
+- Drag and drop (Windows OLE) between folders, tabs and panes, and to and from Windows Explorer and other applications such as browsers. Default: move on the same drive, copy to another drive; **Ctrl** copies, **Shift** moves. Drag targets are highlighted and the cursor shows copy / move / not allowed. Name conflicts always ask; nothing is overwritten silently, and a failed move leaves the source untouched. NoxPath never deletes originals after dragging out to another application.
+- Right-click on empty space: **New > Folder / Text document** (never overwrites an existing file; a numbered name is chosen instead).
 - Verified copy / move engine with progress, speed and ETA, pause and cancel, conflict resolution, free-space pre-checks and precise rollback.
 - **Deletion only through the Recycle Bin.** There is no permanent-delete feature; if recycling cannot be guaranteed, the delete is refused.
 - Dark, light and system themes; optional translucent window background (Windows 11 only).
@@ -53,7 +55,8 @@ powershell -File scripts\build-dist.ps1   # dist\ Setup + Portable + SHA256SUMS.
 ```powershell
 cargo test --release           # unit tests + source-audit (security) tests
 cargo build --release --features testkit --target-dir target/testkit
-powershell -File tests\ui\run.ps1 -Script tests\ui\buttons.txt   # UI scripts: buttons, ops, misc, integ, big
+powershell -File tests\ui\run.ps1 -Script tests\ui\buttons.txt   # UI scripts: buttons, ops, misc, integ, select, big
+powershell -STA -File tests\e2e\dnd_explorer.ps1                 # real-mouse drag and drop with Windows Explorer (testkit build, temp folders only)
 ```
 
 The `testkit` feature (UI event injection used by `tests/ui`) exists only in dedicated test builds; the normal release contains no injection code, and a source-audit test enforces it.
@@ -61,6 +64,7 @@ The `testkit` feature (UI event injection used by `tests/ui`) exists only in ded
 ## Known limitations
 
 - Binaries are unsigned: Windows SmartScreen may warn about an unknown publisher.
+- Drag and drop was tested with real mouse input against Windows Explorer, a second NoxPath instance and Microsoft Edge, on a single physical disk (C:); a drive-letter change was emulated with `subst`. Other browsers, a second physical disk and drag sources written with .NET WinForms were not tested.
 - Developed and tested on Windows 11 x64 only. **Windows 10 22H2 is a design target but has not been tested.**
 - Requires OpenGL 2.0+ drivers; if the window cannot be created an error box is shown.
 - Tested with one GPU vendor only; AMD / Intel / NVIDIA behavior is unverified.

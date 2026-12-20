@@ -13,6 +13,8 @@ Windows için Rust ile yazılmış, GPU hızlandırmalı, özgün ve hızlı bir
 - Hızlı erişim klasörleri, favoriler, sürücüler (boş alanla) ve genişleyen ağaçlı kenar çubuğu.
 - Seçili öğe için önizleme ve ayrıntı paneli.
 - Windows panosuyla uyum: dosyaları Gezgin ve diğer uygulamalarla kopyala, kes, yapıştır.
+- Sürükle-bırak (Windows OLE): klasörler, sekmeler ve paneller arasında; Windows Gezgini ve tarayıcı gibi diğer uygulamalarla iki yönlü. Varsayılan: aynı sürücüde taşı, başka sürücüye kopyala; **Ctrl** kopyalar, **Shift** taşır. Hedefler vurgulanır, imleç kopyala / taşı / bırakılamaz durumunu gösterir. Ad çakışmasında her zaman sorulur; sessiz üzerine yazma yoktur, başarısız taşımada kaynak olduğu gibi kalır. NoxPath başka uygulamaya sürükledikten sonra özgün dosyaları asla silmez.
+- Boş alana sağ tık: **Yeni > Klasör / Metin belgesi** (var olan dosyanın üzerine yazmaz; numaralı yeni ad seçilir).
 - Doğrulamalı kopyalama / taşıma motoru: ilerleme, hız ve kalan süre, duraklat / iptal, çakışma çözümü, boş alan ön kontrolü ve kesin geri alma.
 - **Silme yalnızca Geri Dönüşüm Kutusu üzerinden.** Kalıcı silme özelliği yoktur; kutuya gönderme garanti edilemiyorsa silme reddedilir.
 - Koyu, açık ve sistem temaları; isteğe bağlı yarı saydam pencere zemini (yalnızca Windows 11).
@@ -61,6 +63,7 @@ powershell -File tests\ui\run.ps1 -Script tests\ui\buttons.txt   # arayüz betik
 ## Bilinen sınırlamalar
 
 - İkili dosyalar imzasızdır: Windows SmartScreen "bilinmeyen yayıncı" uyarısı verebilir.
+- Sürükle-bırak; gerçek fare girdisiyle Windows Gezgini, ikinci bir NoxPath örneği ve Microsoft Edge ile, tek fiziksel diskte (C:) denendi; sürücü harfi farkı `subst` ile taklit edildi. Diğer tarayıcılar, ikinci fiziksel disk ve .NET WinForms ile yazılmış sürükleme kaynakları test edilmedi.
 - Yalnızca Windows 11 x64'te geliştirildi ve test edildi. **Windows 10 22H2 hedeflenmiştir ancak test edilmemiştir.**
 - OpenGL 2.0+ sürücüsü gerekir; pencere oluşturulamazsa hata kutusu gösterilir.
 - Tek bir ekran kartı üreticisiyle denenmiştir; AMD / Intel / NVIDIA davranışı doğrulanmamıştır.

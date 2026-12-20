@@ -1,4 +1,5 @@
 //! Çizim: araç çubuğu, kenar çubuğu, paneller, görünümler, bağlam menüleri.
+use std::time::Instant;
 use crate::app::*;
 use crate::fsx::{self, SortCol};
 use crate::icons::{self, Icons};
@@ -361,7 +362,7 @@ impl App {
                         crate::testkit::hot(format!("side:{label}"), rect, true);
                         let active = loc.as_ref() == Some(&cur);
                         let is_target = drag.is_some()
-                            && path.as_ref().is_some_and(|pa| ctx.input(|i| i.pointer.hover_pos()).is_some_and(|h| rect.contains(h)) && drag.as_ref().is_some_and(|(_, v)| !v.contains(pa)));
+                            && path.as_ref().is_some_and(|pa| crate::dnd::hover(ctx).is_some_and(|h| rect.contains(h)) && drag.as_ref().is_some_and(|(_, v)| drop_ok(ctx, v, pa)));
                         if is_target {
                             *drop_target = path.clone();
                         }
@@ -524,10 +525,19 @@ impl App {
     }
 
     pub fn drag_overlay(&mut self, ctx: &egui::Context) {
-        let Some((_, v)) = &self.drag else { return };
+        let Some((from, v)) = &self.drag else { return };
+        if *from == crate::app::EXT {
+            return; // imleci ve ipucunu işletim sistemi çizer
+        }
         let Some(pos) = ctx.input(|i| i.pointer.hover_pos()) else { return };
-        let ctrl = ctx.input(|i| i.modifiers.command);
-        let txt = format!("{} öğe · {}", v.len(), if ctrl { "kopyala" } else { "taşı" });
+        let (c, s) = crate::dnd::mods(ctx);
+        let verb = match &self.drop_target {
+            Some(t) if crate::app::drag_kind(v, t, c, s) == Kind::Copy => "+ kopyala",
+            Some(_) => "taşı",
+            None if c => "+ kopyala",
+            None => "taşı",
+        };
+        let txt = format!("{} öğe · {verb}", v.len());
         egui::Area::new(hid("dragghost")).order(egui::Order::Tooltip).fixed_pos(pos + vec2(16.0, 16.0)).interactable(false).show(ctx, |ui| {
             egui::Frame::popup(ui.style()).show(ui, |ui| ui.label(txt));
         });
@@ -589,6 +599,27 @@ impl App {
                     }
                     if resp.clicked() {
                         sh.actions.push(Action::Switch(pi, k));
+                    }
+                    // Sürüklerken sekmenin üzerinde durmak: bırakınca o sekmenin klasörüne gider; yarım saniye beklenirse sekme açılır.
+                    let tid = hid(("tabhover", pi, k));
+                    if let Some(h) = crate::dnd::hover(ctx).filter(|h| sh.drag.is_some() && rect.contains(*h)) {
+                        let _ = h;
+                        if let Loc::Path(tp) = &pane.tabs[k].loc
+                            && sh.drop_target.is_none()
+                            && sh.drag.as_ref().is_some_and(|(_, v)| drop_ok(ctx, v, tp))
+                        {
+                            *sh.drop_target = Some(tp.clone());
+                            ui.painter().rect_stroke(rect, 8.0, Stroke::new(1.5, ACCENT()), StrokeKind::Inside);
+                        }
+                        let t0 = ctx.data_mut(|d| *d.get_temp_mut_or_insert_with(tid, Instant::now));
+                        if k != active && t0.elapsed() >= std::time::Duration::from_millis(500) {
+                            sh.actions.push(Action::Switch(pi, k));
+                            ctx.data_mut(|d| d.remove::<Instant>(tid));
+                        } else {
+                            ctx.request_repaint_after(std::time::Duration::from_millis(100));
+                        }
+                    } else {
+                        ctx.data_mut(|d| d.remove::<Instant>(tid));
                     }
                     if resp.middle_clicked() && n > 1 {
                         sh.actions.push(Action::CloseTab(pi, k));
@@ -711,9 +742,9 @@ impl App {
                     ViewMode::Icons => draw_grid(ui, ctx, tab, &mut sh, &root, true),
                 }
                 rubber_band(ui, ctx, tab, &bg);
-                if sh.drag.as_ref().is_some_and(|(from, _)| *from != pi)
+                if sh.drag.as_ref().is_some_and(|(_, v)| drop_ok(ctx, v, &root))
                     && sh.drop_target.is_none()
-                    && ctx.input(|i| i.pointer.hover_pos()).is_some_and(|h| list_rect.contains(h))
+                    && crate::dnd::hover(ctx).is_some_and(|h| list_rect.contains(h))
                 {
                     *sh.drop_target = Some(root.clone());
                     ui.painter().rect_stroke(list_rect.shrink(2.0), 6.0, Stroke::new(1.5, ACCENT()), StrokeKind::Inside);
@@ -822,7 +853,7 @@ fn breadcrumb(ui: &mut Ui, ctx: &egui::Context, tab: &mut Tab, sh: &mut Shared, 
         crate::testkit::hot(format!("crumb:{label}"), r, true);
         let resp = ui.interact(r, hid(("crumb", pi, k)), Sense::click());
         let last = k == segs.len() - 1;
-        let is_drop = sh.drag.is_some() && matches!(loc, Loc::Path(_)) && resp.contains_pointer();
+        let is_drop = matches!(loc, Loc::Path(_)) && sh.drag.as_ref().is_some_and(|(_, v)| matches!(loc, Loc::Path(dp) if drop_ok(ctx, v, dp))) && crate::dnd::hover(ctx).is_some_and(|h| r.contains(h));
         if is_drop && let Loc::Path(dp) = loc {
             *sh.drop_target = Some(dp.clone());
         }
@@ -975,9 +1006,15 @@ fn computer_page(ui: &mut Ui, ctx: &egui::Context, sh: &mut Shared, drives: &[sy
 
 fn blank_menu(ui: &mut Ui, tab: &mut Tab, sh: &mut Shared, root: &Path) {
     let pi = sh.pi;
-    if mi(ui, ic::NEW_FOLDER, "Yeni klasör", "Ctrl+Shift+N", true) {
-        sh.actions.push(Action::NewFolder);
-    }
+    let yeni = ui.menu_button("Yeni", |ui| {
+        if mi(ui, ic::NEW_FOLDER, "Yeni klasör", "Ctrl+Shift+N", true) {
+            sh.actions.push(Action::NewFolder);
+        }
+        if mi(ui, ic::DOC, "Yeni metin belgesi", "", true) {
+            sh.actions.push(Action::NewFile);
+        }
+    });
+    crate::testkit::hot("menu:Yeni", yeni.response.rect, true);
     if mi(ui, ic::PASTE, "Yapıştır", "Ctrl+V", sh.can_paste) {
         sh.actions.push(Action::PasteInto(root.to_path_buf()));
     }
@@ -1084,6 +1121,7 @@ fn interact_item(ui: &mut Ui, ctx: &egui::Context, resp: &Response, tab: &mut Ta
             tab.select_only(idx);
         }
         *sh.drag = Some((sh.pi, tab.sel_paths()));
+        crate::dnd::trace(format!("drag start n={}", tab.sel.len()));
     }
     if resp.double_clicked() {
         let full = root.join(&tab.entries[idx].name);
@@ -1093,7 +1131,7 @@ fn interact_item(ui: &mut Ui, ctx: &egui::Context, resp: &Response, tab: &mut Ta
         && let Some((_, v)) = sh.drag.as_ref()
     {
         let full = root.join(&tab.entries[idx].name);
-        if ctx.input(|i| i.pointer.hover_pos()).is_some_and(|h| resp.rect.contains(h)) && !v.contains(&full) {
+        if crate::dnd::hover(ctx).is_some_and(|h| resp.rect.contains(h)) && drop_ok(ctx, v, &full) {
             *sh.drop_target = Some(full);
             ui.painter().rect_stroke(resp.rect, 6.0, Stroke::new(1.5, ACCENT()), StrokeKind::Inside);
         }
@@ -1174,6 +1212,12 @@ fn rubber_band(ui: &mut Ui, ctx: &egui::Context, tab: &mut Tab, bg: &Response) {
     let pt = ui.painter().with_clip_rect(inner);
     pt.rect_filled(rc, 2.0, ACCENT().gamma_multiply(0.16));
     pt.rect_stroke(rc, 2.0, Stroke::new(1.0, ACCENT().gamma_multiply(0.8)), StrokeKind::Inside);
+}
+
+/// Sürüklenen öğeler `dst` klasörüne (şu anki Ctrl/Shift ile) bırakılabilir mi?
+fn drop_ok(ctx: &egui::Context, v: &[PathBuf], dst: &Path) -> bool {
+    let (c, s) = crate::dnd::mods(ctx);
+    crate::app::can_drop(v, dst, crate::app::drag_kind(v, dst, c, s) == Kind::Copy)
 }
 
 fn is_cut(sh: &Shared, root: &Path, name: &str) -> bool {

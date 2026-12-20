@@ -47,7 +47,7 @@ wait 3
 rclick @listarea
 wait 3
 expect nsel 0
-expect_visible @menu:Yeni klasör true
+expect_visible @menu:Yeni true
 key Escape
 wait 3
 # Ctrl ile dikdörtgen: mevcut seçimi tersler
@@ -93,7 +93,7 @@ wait 3
 rclick @listarea
 wait 3
 expect nsel 0
-expect_visible @menu:Yeni klasör true
+expect_visible @menu:Yeni true
 key Escape
 wait 3
 click @row:c.log
@@ -136,7 +136,7 @@ wait 3
 rclick @listarea
 wait 3
 expect nsel 0
-expect_visible @menu:Yeni klasör true
+expect_visible @menu:Yeni true
 key Escape
 wait 3
 click @row:x1.txt

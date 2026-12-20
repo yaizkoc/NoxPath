@@ -42,6 +42,25 @@ pub struct Rename {
 }
 
 /// Boş alanda sürükleyerek çizilen seçim dikdörtgeni (başlangıç: x ekran, y içerik koordinatı).
+/// Dışarıdan (başka uygulamadan) gelen sürüklemenin `drag` içindeki kaynak bölme numarası.
+pub const EXT: usize = usize::MAX;
+
+/// Sürükle-bırak türü: Ctrl = kopyala, Shift = taşı; ikisi de yoksa aynı sürücüde taşı, farklı sürücüde kopyala.
+pub fn drag_kind(srcs: &[PathBuf], dst: &Path, ctrl: bool, shift: bool) -> Kind {
+    if ctrl {
+        Kind::Copy
+    } else if shift || srcs.first().is_some_and(|s| ops::same_volume(s, dst)) {
+        Kind::Move
+    } else {
+        Kind::Copy
+    }
+}
+
+/// Bırakma geçerli mi: öğenin kendisine veya kendi altındaki klasöre olmaz; taşıma aynı klasöre anlamsızdır.
+pub fn can_drop(srcs: &[PathBuf], dst: &Path, copy: bool) -> bool {
+    !srcs.is_empty() && !srcs.iter().any(|s| s == dst || (s.is_dir() && dst.starts_with(s))) && (copy || srcs.iter().any(|s| s.parent() != Some(dst)))
+}
+
 pub struct Band {
     pub start: egui::Pos2,
     pub base: HashSet<String>,
@@ -459,10 +478,11 @@ pub enum Action {
     StartRename,
     RenameCommit(usize, String, String),
     NewFolder,
+    NewFile,
     SelectAll,
     ToggleFav(PathBuf),
     CopyPath,
-    Drop(PathBuf, bool),
+    Drop(PathBuf, bool, bool),
     CopyToOther(Kind),
     ToggleHidden,
     Delete,
@@ -556,6 +576,8 @@ pub struct App {
     pub toast: Option<(String, Instant, bool)>,
     pub drag: Option<(usize, Vec<PathBuf>)>,
     pub drop_target: Option<PathBuf>,
+    dnd_ready: bool,
+    ext_drop: Option<crate::dnd::Dropped>,
     pub sidebar_open: bool,
     pub preview_open: bool,
     pub show_hidden: bool,
@@ -732,6 +754,8 @@ impl App {
             toast: None,
             drag: None,
             drop_target: None,
+            dnd_ready: false,
+            ext_drop: None,
             sidebar_open: true,
             preview_open: demo.contains("preview"),
             show_hidden: settings.show_hidden,
@@ -1323,6 +1347,18 @@ impl App {
                     }
                 }
             }
+            Action::NewFile => {
+                if let Some(dir) = self.tab(f).path().map(|d| d.to_path_buf()) {
+                    match ops::new_text_file(&dir) {
+                        Ok(p) => {
+                            let n = p.file_name().map(|x| x.to_string_lossy().into_owned());
+                            self.refresh_dirs(ctx, std::slice::from_ref(&dir), n);
+                            self.tab_mut(f).pending_rename = true;
+                        }
+                        Err(e) => self.say(format!("Dosya oluşturulamadı: {e}"), true),
+                    }
+                }
+            }
             Action::SelectAll => self.tab_mut(f).select_all(),
             Action::ToggleFav(p) => {
                 if let Some(i) = self.favs.iter().position(|x| *x == p) {
@@ -1339,11 +1375,13 @@ impl App {
                     self.say("Yol panoya kopyalandı", false);
                 }
             }
-            Action::Drop(dst, ctrl) => {
+            Action::Drop(dst, ctrl, shift) => {
+                crate::dnd::trace(format!("Action::Drop dst={} drag={}", dst.display(), self.drag.is_some()));
                 if let Some((_, srcs)) = self.drag.take() {
-                    let same = srcs.first().is_some_and(|s| ops::same_volume(s, &dst));
-                    let kind = if ctrl || !same { Kind::Copy } else { Kind::Move };
-                    self.start_job(ctx, kind, srcs, dst);
+                    let kind = drag_kind(&srcs, &dst, ctrl, shift);
+                    if can_drop(&srcs, &dst, kind == Kind::Copy) {
+                        self.start_job(ctx, kind, srcs, dst);
+                    }
                 }
             }
             Action::CopyToOther(kind) => {
@@ -1640,6 +1678,42 @@ impl eframe::App for App {
         self.sync_preview(&ctx);
         self.mem = sys::mem_mb();
         self.drop_target = None;
+        if !self.dnd_ready {
+            self.dnd_ready = crate::dnd::install(&ctx);
+            if !self.dnd_ready {
+                ctx.request_repaint_after(std::time::Duration::from_millis(100)); // pencere henüz görünür değil: tekrar dene
+            }
+        }
+        // Başka uygulamadan gelen sürükleme: imleç konumu/Ctrl/Shift OLE'den gelir, hedefler aynı kodla bulunur.
+        let (ext, dropped) = crate::dnd::frame(ctx.pixels_per_point());
+        if let Some(d) = dropped {
+            crate::dnd::set_hover(Some((egui::pos2(d.pos.0, d.pos.1), d.ctrl, d.shift)));
+            self.drag = Some((EXT, d.paths.clone()));
+            self.ext_drop = Some(d);
+        } else if let Some(f) = ext {
+            crate::dnd::set_hover(Some((egui::pos2(f.pos.0, f.pos.1), f.ctrl, f.shift)));
+            if !matches!(self.drag, Some((EXT, _))) {
+                self.drag = Some((EXT, f.paths));
+            }
+        } else {
+            crate::dnd::set_hover(None);
+            if matches!(self.drag, Some((EXT, _))) {
+                self.drag = None;
+            }
+        }
+        #[cfg(feature = "testkit")]
+        if let Some(n) = ctx.input(|i| (!i.raw.dropped_files.is_empty()).then_some(i.raw.dropped_files.len())) {
+            crate::dnd::trace(format!("winit dropped_files n={n}"));
+        }
+        #[cfg(feature = "testkit")]
+        ctx.input(|i| {
+            if i.pointer.any_pressed() {
+                crate::dnd::trace(format!("press pos={:?} focused={}", i.pointer.interact_pos(), i.focused));
+            }
+            if i.pointer.any_released() {
+                crate::dnd::trace(format!("release_evt pos={:?}", i.pointer.interact_pos()));
+            }
+        });
         self.handle_keys(&ctx);
 
         // Büyütülmüş çerçevesiz pencere her kenardan ~8 px taşar; içeriği iş alanına sığdır.
@@ -1679,21 +1753,108 @@ impl eframe::App for App {
         self.settings_window(&ctx);
         self.was_typing = ctx.egui_wants_keyboard_input();
         self.drag_overlay(&ctx);
-        if self.drag.is_some() && ctx.input(|i| i.pointer.any_released()) {
-            let ctrl = ctx.input(|i| i.modifiers.command);
+        let internal = self.drag.as_ref().is_some_and(|(p, _)| *p != EXT);
+        if let Some((EXT, v)) = &self.drag {
+            let (c, s) = crate::dnd::mods(&ctx);
+            crate::dnd::set_effect(match &self.drop_target {
+                Some(t) if drag_kind(v, t, c, s) == Kind::Copy => crate::dnd::COPY,
+                Some(_) => crate::dnd::MOVE,
+                None => crate::dnd::NONE,
+            });
+        }
+        if let Some(d) = self.ext_drop.take() {
+            crate::dnd::trace(format!("ext_drop pos={:?} target={:?}", d.pos, self.drop_target));
+            crate::dnd::set_hover(None);
             match self.drop_target.take() {
-                Some(t) => self.actions.push(Action::Drop(t, ctrl)),
+                Some(t) => self.actions.push(Action::Drop(t, d.ctrl, d.shift)),
                 None => self.drag = None,
+            }
+        } else if internal && ctx.input(|i| i.pointer.any_released()) {
+            let (ctrl, shift) = crate::dnd::mods(&ctx);
+            crate::dnd::trace(format!("release target={:?}", self.drop_target));
+            match self.drop_target.take() {
+                Some(t) => self.actions.push(Action::Drop(t, ctrl, shift)),
+                None => self.drag = None,
+            }
+        } else if internal {
+            // İmleç pencereden çıktıysa dosyalar OLE ile diğer uygulamalara sürüklenir.
+            let screen = ctx.content_rect(); // ctx.input içinde ctx çağrısı kilitlenir
+            let out = ctx.input(|i| i.pointer.hover_pos().is_none() || i.pointer.latest_pos().is_some_and(|p| !screen.contains(p))) || crate::dnd::cursor_over_other_window();
+            if out && ctx.input(|i| i.pointer.primary_down()) && crate::dnd::left_button_down() {
+                if let Some((_, paths)) = self.drag.take() {
+                    crate::dnd::trace(format!("drag_out n={}", paths.len()));
+                    let dirs: Vec<PathBuf> = paths.iter().filter_map(|p| p.parent().map(|d| d.to_path_buf())).collect();
+                    let eff = crate::dnd::drag_out(&paths);
+                    crate::dnd::trace(format!("drag_out result={eff:?}"));
+                    crate::dnd::release_mouse();
+                    self.refresh_dirs(&ctx, &dirs, None);
+                    self.say(
+                        match eff {
+                            Some(crate::dnd::COPY) => "Dosyalar başka uygulamaya kopyalandı",
+                            Some(crate::dnd::MOVE) => "Dosyalar başka uygulamaya taşındı",
+                            _ => "Sürükleme iptal edildi veya bırakılamadı; dosyalar yerinde",
+                        },
+                        false,
+                    );
+                }
+            } else if let Some((_, v)) = &self.drag {
+                let (c, s) = crate::dnd::mods(&ctx);
+                ctx.set_cursor_icon(match &self.drop_target {
+                    Some(t) if drag_kind(v, t, c, s) == Kind::Copy => egui::CursorIcon::Copy,
+                    Some(_) => egui::CursorIcon::Grabbing,
+                    None => egui::CursorIcon::NoDrop,
+                });
             }
         }
         for a in std::mem::take(&mut self.actions) {
             self.apply(&ctx, a);
         }
+        #[cfg(feature = "testkit")]
+        crate::testkit::dump_hot(&ctx);
         self.frame_ms = self.frame_ms * 0.9 + t0.elapsed().as_secs_f64() * 100.0;
         if let Some(p) = self.probe.as_mut().filter(|p| p.phase == 2) {
             let ms = t0.elapsed().as_secs_f64() * 1000.0;
             p.scroll_sum += ms;
             p.scroll_max = p.scroll_max.max(ms);
         }
+    }
+}
+
+#[cfg(test)]
+mod dnd_tests {
+    use super::*;
+
+    fn tmp(n: &str) -> PathBuf {
+        let p = std::env::temp_dir().join(format!("nox_dnd_{n}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&p);
+        std::fs::create_dir_all(&p).unwrap();
+        p
+    }
+
+    #[test]
+    fn kind_follows_modifiers_then_volume() {
+        let (a, b) = (PathBuf::from(r"C:\x\a.txt"), PathBuf::from(r"D:\y"));
+        let same = PathBuf::from(r"C:\z");
+        assert_eq!(drag_kind(std::slice::from_ref(&a), &same, false, false), Kind::Move, "aynı sürücü: taşı");
+        assert_eq!(drag_kind(std::slice::from_ref(&a), &b, false, false), Kind::Copy, "farklı sürücü: kopyala");
+        assert_eq!(drag_kind(std::slice::from_ref(&a), &same, true, false), Kind::Copy, "Ctrl: kopyala");
+        assert_eq!(drag_kind(std::slice::from_ref(&a), &b, false, true), Kind::Move, "Shift: taşı");
+        assert_eq!(drag_kind(std::slice::from_ref(&a), &b, true, true), Kind::Copy, "Ctrl, Shift'e baskın");
+    }
+
+    #[test]
+    fn drop_rules_reject_self_descendant_and_noop_move() {
+        let d = tmp("rules");
+        let (up, alt) = (d.join("Ust"), d.join("Ust").join("Alt"));
+        std::fs::create_dir_all(&alt).unwrap();
+        let f = d.join("a.txt");
+        std::fs::write(&f, b"x").unwrap();
+        assert!(!can_drop(std::slice::from_ref(&up), &up, true), "klasör kendi üzerine");
+        assert!(!can_drop(std::slice::from_ref(&up), &alt, true), "klasör kendi altına");
+        assert!(!can_drop(std::slice::from_ref(&f), &d, false), "aynı klasöre taşıma anlamsız");
+        assert!(can_drop(std::slice::from_ref(&f), &d, true), "aynı klasöre Ctrl ile kopya serbest");
+        assert!(can_drop(std::slice::from_ref(&f), &up, false));
+        assert!(!can_drop(&[], &d, true));
+        let _ = std::fs::remove_dir_all(d);
     }
 }

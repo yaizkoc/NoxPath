@@ -102,10 +102,31 @@ exists {DIR}\Hedef\b (2).txt
 # --- Bağlam menüsü (boş alan) ---
 rclick 700 650
 sleep 300
+expect_visible @menu:Yeni true
+click @menu:Yeni
+sleep 300
 expect_visible @menu:Yeni klasör true
+expect_visible @menu:Yeni metin belgesi true
 click @menu:Yeni klasör
 wait_idle
 exists {DIR}\Yeni klasör
+key Escape
+rclick 700 650
+sleep 300
+click @menu:Yeni
+sleep 300
+click @menu:Yeni metin belgesi
+wait_idle
+exists {DIR}\Yeni Metin Belgesi.txt
+key Escape
+rclick 700 650
+sleep 300
+click @menu:Yeni
+sleep 300
+click @menu:Yeni metin belgesi
+wait_idle
+exists {DIR}\Yeni Metin Belgesi.txt
+exists {DIR}\Yeni Metin Belgesi (2).txt
 key Escape
 wait 5
 # --- Sürükle-bırak (aynı sürücü: taşı) ---

@@ -1,6 +1,7 @@
 #![allow(clippy::type_complexity, clippy::needless_range_loop, clippy::join_absolute_paths, clippy::unnecessary_to_owned)]
 pub mod app;
 pub mod config;
+pub mod dnd;
 pub mod fsx;
 pub mod icons;
 pub mod integration;

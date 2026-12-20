@@ -4,8 +4,8 @@
 
 | File | Size (bytes) | SHA-256 |
 |---|---|---|
-| NoxPath-Setup.exe | 8103424 | `cc946f3e0cb276d88e83db0500753e37afed1c85e8de17cf7a974463c05ccfbe` |
-| NoxPath-Portable.exe | 7736320 | `06ee13bfe630840bf29ea0d131dd6a20c12fe564320731d63c8f960cca95db52` |
+| NoxPath-Setup.exe | 8141312 | `7b2e2dda307bee808abae66ed8b240ccafe025231b943270a38b10e7161ff4cb` |
+| NoxPath-Portable.exe | 7774208 | `52db37c408414f848ea990db4368214206b998229165c2399d662feae6f8c555` |
 
 Verify / Doğrulama: `Get-FileHash .\NoxPath-Setup.exe -Algorithm SHA256`
 

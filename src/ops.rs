@@ -93,6 +93,20 @@ pub fn new_folder(dir: &Path) -> io::Result<PathBuf> {
     unreachable!()
 }
 
+/// Boş bir metin belgesi oluşturur; aynı adlı dosya varsa üzerine yazmaz, "Yeni Metin Belgesi (2).txt" gibi yeni ad seçer.
+pub fn new_text_file(dir: &Path) -> io::Result<PathBuf> {
+    for i in 1.. {
+        let n = if i == 1 { "Yeni Metin Belgesi.txt".to_string() } else { format!("Yeni Metin Belgesi ({i}).txt") };
+        let p = dir.join(n);
+        match fs::OpenOptions::new().write(true).create_new(true).open(&p) {
+            Ok(_) => return Ok(p),
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    unreachable!()
+}
+
 pub fn valid_name(n: &str) -> bool {
     let t = n.trim();
     !t.is_empty() && t != "." && t != ".." && !t.contains(['\\', '/', ':', '*', '?', '"', '<', '>', '|']) && !t.ends_with('.')
@@ -430,6 +444,19 @@ mod tests {
         assert!(rename(&d.join("a"), "c").is_ok());
         assert!(rename(&d.join("c"), "C").is_ok());
         fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn new_text_file_never_overwrites() {
+        let d = tmp("newtxt");
+        let a = new_text_file(&d).unwrap();
+        std::fs::write(&a, b"onemli").unwrap();
+        let b = new_text_file(&d).unwrap();
+        assert_ne!(a, b);
+        assert_eq!(b.file_name().unwrap(), "Yeni Metin Belgesi (2).txt");
+        assert_eq!(std::fs::read(&a).unwrap(), b"onemli", "mevcut dosya değişmedi");
+        assert_eq!(std::fs::metadata(&b).unwrap().len(), 0);
+        let _ = std::fs::remove_dir_all(d);
     }
 
     #[test]
